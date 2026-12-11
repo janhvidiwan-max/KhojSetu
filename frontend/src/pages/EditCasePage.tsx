@@ -32,7 +32,7 @@ export const EditCasePage: React.FC = () => {
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
         <div className="text-center space-y-2">
           <div className="w-8 h-8 rounded-full border-2 border-cyan-500 border-t-transparent animate-spin mx-auto" />
-          <p className="text-xs text-slate-400">Loading Case Data...</p>
+          <p className="text-xs text-slate-400">Loading ReturnHome Case Data...</p>
         </div>
       </div>
     );

@@ -41,3 +41,5 @@ ENV/
 # Temporary uploads
 uploads/
 *.log
+
+.vercel

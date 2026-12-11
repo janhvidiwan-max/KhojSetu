@@ -1,0 +1,22 @@
+{
+  "name": "ReturnHome — Reconnecting Loved Ones",
+  "short_name": "ReturnHome",
+  "description": "ReturnHome helps families and law enforcement find missing persons using AI visual matching and satellite telemetry.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

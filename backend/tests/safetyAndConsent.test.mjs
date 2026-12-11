@@ -237,6 +237,13 @@ test('pre-rendered frontend/dist HTML pages contain full readable content and SE
   const distDir = path.resolve(testsDir, '../../frontend/dist');
 
   assert.ok(fs.existsSync(path.join(distDir, 'app.html')), 'app.html SPA fallback shell must exist');
+  assert.ok(fs.existsSync(path.join(distDir, 'manifest.json')), 'manifest.json must exist');
+  assert.ok(fs.existsSync(path.join(distDir, 'sitemap.xml')), 'sitemap.xml must exist');
+  assert.ok(fs.existsSync(path.join(distDir, 'robots.txt')), 'robots.txt must exist');
+
+  const manifestJson = JSON.parse(fs.readFileSync(path.join(distDir, 'manifest.json'), 'utf-8'));
+  assert.equal(manifestJson.short_name, 'ReturnHome');
+  assert.match(manifestJson.name, /^ReturnHome/);
 
   const checks = [
     { file: 'index.html', heading: 'Return<span', keyword: 'not affiliated' },
@@ -262,6 +269,7 @@ test('pre-rendered frontend/dist HTML pages contain full readable content and SE
     assert.ok(html.includes('tel:112'), `${item.file} missing urgent Call 112 link`);
     assert.ok(html.includes('tel:1098'), `${item.file} missing urgent Call 1098 link`);
     assert.match(html, /not a substitute/i);
+    assert.match(html, /<link rel="canonical" href="[^"]+"/);
     assert.match(html, /<meta property="og:title" content="[^"]+"/);
     assert.match(html, /<meta property="og:image" content="[^"]+"/);
   }

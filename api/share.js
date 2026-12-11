@@ -62,9 +62,15 @@ function sanitizePublicLocation(rawLocation) {
 module.exports = function handler(req, res) {
   const caseId = String(req.query.id || 'MP-2026-0001').slice(0, 40);
   const seeded = SEED_CASES[caseId.toUpperCase()];
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'khojsetu.vercel.app';
+  const configuredSiteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.VITE_SITE_URL ||
+    process.env.SITE_URL ||
+    ''
+  ).trim().replace(/\/+$/, '');
+  const reqHost = req.headers['x-forwarded-host'] || req.headers.host;
   const proto = req.headers['x-forwarded-proto'] || 'https';
-  const origin = `${proto}://${host}`;
+  const origin = reqHost ? `${proto}://${reqHost}` : (configuredSiteUrl || 'http://localhost:5173');
 
   const personName = seeded?.name || (typeof req.query.name === 'string' ? req.query.name.slice(0, 80) : 'Missing Person Case');
   const personAge = seeded?.age || (typeof req.query.age === 'string' ? req.query.age.slice(0, 8) : '');
@@ -85,6 +91,8 @@ module.exports = function handler(req, res) {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="${escapeHtml(shareUrl)}" />
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}" />
     <meta property="og:site_name" content="ReturnHome" />

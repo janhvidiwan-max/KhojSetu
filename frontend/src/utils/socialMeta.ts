@@ -7,13 +7,25 @@ export interface SocialMetaOptions {
 }
 
 const DEFAULT_META: Required<SocialMetaOptions> = {
-  title: 'ReturnHome — Reconnecting Loved Ones (From Missing to Found)',
+  title: 'ReturnHome — Reconnecting Loved Ones',
   description:
-    'Independent missing-person investigation support platform. Every AI match is a lead for human verification, never an identification. Not affiliated with police or government.',
+    'ReturnHome helps families and law enforcement find missing persons using AI visual matching and satellite telemetry.',
   image: '/og-card.png',
   url: '/',
   type: 'website'
 };
+
+export function getConfiguredSiteUrl(): string {
+  const env = (import.meta as any)?.env || {};
+  const configured = (env.NEXT_PUBLIC_SITE_URL || env.VITE_SITE_URL || '').trim().replace(/\/+$/, '');
+  if (configured) {
+    return configured;
+  }
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+  return '';
+}
 
 function upsertMeta(attrName: 'name' | 'property', attrValue: string, content: string) {
   if (typeof document === 'undefined') return;
@@ -26,13 +38,25 @@ function upsertMeta(attrName: 'name' | 'property', attrValue: string, content: s
   el.setAttribute('content', content);
 }
 
+function upsertCanonicalLink(href: string) {
+  if (typeof document === 'undefined' || !href) return;
+  let el = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', 'canonical');
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
 function toAbsoluteUrl(pathOrUrl: string): string {
   if (!pathOrUrl) return '';
   if (/^https?:\/\//i.test(pathOrUrl) || pathOrUrl.startsWith('data:')) {
     return pathOrUrl;
   }
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return `${window.location.origin}${pathOrUrl.startsWith('/') ? '' : '/'}${pathOrUrl}`;
+  const baseUrl = getConfiguredSiteUrl();
+  if (baseUrl) {
+    return `${baseUrl}${pathOrUrl.startsWith('/') ? '' : '/'}${pathOrUrl}`;
   }
   return pathOrUrl;
 }
@@ -48,6 +72,7 @@ export function updateSocialMetaTags(options: SocialMetaOptions) {
   const type = options.type || DEFAULT_META.type;
 
   document.title = title;
+  upsertCanonicalLink(url);
   upsertMeta('name', 'description', description);
 
   upsertMeta('property', 'og:site_name', 'ReturnHome');
@@ -64,8 +89,11 @@ export function updateSocialMetaTags(options: SocialMetaOptions) {
   upsertMeta('name', 'twitter:image', image);
 }
 
-export function resetDefaultSocialMetaTags() {
-  updateSocialMetaTags(DEFAULT_META);
+export function resetDefaultSocialMetaTags(pathOverride?: string) {
+  updateSocialMetaTags({
+    ...DEFAULT_META,
+    url: pathOverride || DEFAULT_META.url
+  });
 }
 
 export interface CaseSharePreviewParams {
@@ -98,8 +126,7 @@ export function sanitizePublicArea(rawLocation?: string): string {
 
 export function buildCaseShareUrl(caseId: string, preview?: CaseSharePreviewParams): string {
   const basePath = `/share/cases/${encodeURIComponent(caseId)}`;
-  const origin =
-    typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
+  const origin = getConfiguredSiteUrl();
   const search = new URLSearchParams();
   if (preview?.name) search.set('name', preview.name);
   if (preview?.age !== undefined && preview?.age !== '') search.set('age', String(preview.age));

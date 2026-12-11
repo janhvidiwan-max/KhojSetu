@@ -12,9 +12,9 @@ export interface RouteSeoMeta {
 export const PUBLIC_ROUTES: RouteSeoMeta[] = [
   {
     path: '/',
-    title: 'ReturnHome — Reconnecting Loved Ones (From Missing to Found)',
+    title: 'ReturnHome — Reconnecting Loved Ones',
     description:
-      'Independent missing-person investigation support platform. Every AI match is a lead for human verification, never an identification. Not affiliated with police or government.'
+      'ReturnHome helps families and law enforcement find missing persons using AI visual matching and satellite telemetry.'
   },
   {
     path: '/about',

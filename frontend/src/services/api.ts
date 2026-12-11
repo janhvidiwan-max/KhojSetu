@@ -117,16 +117,15 @@ const INITIAL_CASES: MissingPersonCase[] = [
   }
 ];
 
-// Auto-sanitize and migrate any legacy client-side localStorage keys/values to ReturnHome
+// Normalize client-side ReturnHome localStorage state
 function autoSanitizeLocalStorage() {
   try {
-    // 1. Gather all cases from any legacy or current keys
     const rawCasesMap = new Map<string, any>();
 
     // Seed defaults first
     INITIAL_CASES.forEach(c => rawCasesMap.set(c.caseId, c));
 
-    const keysToGather = ['returnhome_cases', 'khojsetu_cases', 'cases', 'my_cases'];
+    const keysToGather = ['returnhome_cases', 'cases', 'my_cases'];
     keysToGather.forEach(key => {
       const val = localStorage.getItem(key);
       if (val) {
@@ -136,7 +135,6 @@ function autoSanitizeLocalStorage() {
             parsed.forEach((c: any) => {
               if (c && (c.caseId || c.name)) {
                 const id = c.caseId || `MP-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-                // Filter out purged case MP-2026-9604
                 if (id !== 'MP-2026-9604') {
                   if (id === 'MP-2026-0003' && (c.name === 'Rohan Gupta' || c.age === 72)) {
                     rawCasesMap.set(id, INITIAL_CASES[2]);
@@ -156,33 +154,8 @@ function autoSanitizeLocalStorage() {
     const finalCases = Array.from(rawCasesMap.values());
     localStorage.setItem('returnhome_cases', JSON.stringify(finalCases));
 
-    // Remove legacy keys
-    ['khojsetu_cases', 'cases', 'my_cases'].forEach(k => localStorage.removeItem(k));
-
-    // Migrate other khojsetu_ keys to returnhome_
-    const oldOtherKeys = ['khojsetu_matches', 'khojsetu_permissions', 'khojsetu_audit', 'khojsetu_user', 'khojsetu_token', 'khojsetu_users'];
-    oldOtherKeys.forEach(oldKey => {
-      const val = localStorage.getItem(oldKey);
-      if (val) {
-        const newKey = oldKey.replace('khojsetu_', 'returnhome_');
-        if (!localStorage.getItem(newKey)) {
-          localStorage.setItem(newKey, val);
-        }
-        localStorage.removeItem(oldKey);
-      }
-    });
-
-    // Global string replacement for any legacy KhojSetu branding in localStorage values
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && (key.startsWith('returnhome_') || key.startsWith('khojsetu_'))) {
-        let val = localStorage.getItem(key);
-        if (val && (val.includes('KhojSetu') || val.includes('khojsetu') || val.includes('Khojsetu'))) {
-          val = val.replace(/KhojSetu/gi, 'ReturnHome').replace(/khojsetu/gi, 'returnhome');
-          localStorage.setItem(key, val);
-        }
-      }
-    }
+    // Remove generic fallback keys once consolidated under returnhome_cases
+    ['cases', 'my_cases'].forEach(k => localStorage.removeItem(k));
   } catch {
     // Ignore cross-origin or storage quota exceptions
   }

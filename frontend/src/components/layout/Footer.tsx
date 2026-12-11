@@ -38,7 +38,7 @@ export const Footer: React.FC = () => {
             support@returnhome-project.org • privacy@returnhome-project.org
           </span>
           <span className="font-mono text-[10px] text-slate-400">
-            ReturnHome AI v1.0.0 • Independent Open Platform
+            © 2026 ReturnHome • ReturnHome AI v1.0.0
           </span>
         </div>
       </div>

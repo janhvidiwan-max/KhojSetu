@@ -1,4 +1,5 @@
-<svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ReturnHome">
+  <title>ReturnHome</title>
   <defs>
     <linearGradient id="returnhome-fav" x1="10" y1="10" x2="90" y2="90" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#4338CA" />
