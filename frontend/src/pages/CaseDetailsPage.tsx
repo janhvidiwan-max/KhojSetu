@@ -19,7 +19,8 @@ import {
   Lock,
   UserCheck,
   Plus,
-  Trash2
+  Trash2,
+  Share2
 } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import Navbar from '../components/layout/Navbar';
@@ -28,7 +29,8 @@ import BrandDisclaimer from '../components/branding/BrandDisclaimer';
 import LogoMark from '../components/branding/LogoMark';
 import { apiService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { MissingPersonCase, CandidateMatch, TimelineEvent, CaseStatus } from '../types';
+import { updateSocialMetaTags, resetDefaultSocialMetaTags, buildCaseShareUrl, sanitizePublicArea } from '../utils/socialMeta';
+import { MissingPersonCase, CandidateMatch, TimelineEvent, CaseStatus, SightingReport } from '../types';
 
 export const CaseDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -38,7 +40,10 @@ export const CaseDetailsPage: React.FC = () => {
   const [caseItem, setCaseItem] = useState<MissingPersonCase | null>(null);
   const [matches, setMatches] = useState<CandidateMatch[]>([]);
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
-  const [activeTab, setActiveTab] = useState<'info' | 'matches' | 'timeline' | 'notes'>('info');
+  const [sightings, setSightings] = useState<SightingReport[]>([]);
+  const [newSightingArea, setNewSightingArea] = useState('');
+  const [newSightingDesc, setNewSightingDesc] = useState('');
+  const [activeTab, setActiveTab] = useState<'info' | 'matches' | 'sightings' | 'timeline' | 'notes'>('info');
   const [investigatorNote, setInvestigatorNote] = useState('');
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [statusSuccessMsg, setStatusSuccessMsg] = useState<string | null>(null);
@@ -49,6 +54,8 @@ export const CaseDetailsPage: React.FC = () => {
   const [showGrantModal, setShowGrantModal] = useState(false);
   const [grantEmailInput, setGrantEmailInput] = useState('');
   const [grantSuccessMsg, setGrantSuccessMsg] = useState<string | null>(null);
+  const [shareStatusMsg, setShareStatusMsg] = useState<string | null>(null);
+  const [showFoundRemoveModal, setShowFoundRemoveModal] = useState(false);
 
   const [notesList, setNotesList] = useState<string[]>([
     'Case registered following report submission.',
@@ -66,6 +73,8 @@ export const CaseDetailsPage: React.FC = () => {
           setCaseItem(res.case);
           const access = await apiService.checkCaseAccess(res.case.caseId, user);
           setAccessState(access);
+          const sList = await apiService.getSightings(res.case.caseId);
+          setSightings(sList);
         }
         if (res.matches) setMatches(res.matches);
         if (res.timeline) setTimeline(res.timeline);
@@ -76,8 +85,37 @@ export const CaseDetailsPage: React.FC = () => {
     loadCaseDetails();
   }, [id, user]);
 
+  useEffect(() => {
+    if (!caseItem || caseItem.profileRemoved) return;
+    const safeArea = sanitizePublicArea(caseItem.lastSeenLocation);
+    const caseTitle = `Missing Person Lead Alert: ${caseItem.name} (${caseItem.age} yrs) — Case ${caseItem.caseId} | ReturnHome`;
+    const caseDesc = `General area: ${safeArea} (${caseItem.lastSeenDate}). Phone numbers, home addresses, and live locations are hidden. Review leads on ReturnHome.`;
+    const firstPhoto = caseItem.photos?.[0];
+    const shareUrl = buildCaseShareUrl(caseItem.caseId, {
+      name: caseItem.name,
+      age: caseItem.age,
+      location: safeArea,
+      lastSeenDate: caseItem.lastSeenDate,
+      photo: firstPhoto && /^https?:\/\//i.test(firstPhoto) ? firstPhoto : undefined
+    });
+    updateSocialMetaTags({
+      title: caseTitle,
+      description: caseDesc,
+      image: firstPhoto,
+      url: shareUrl
+    });
+    return () => {
+      resetDefaultSocialMetaTags();
+    };
+  }, [caseItem]);
+
   const handleUpdateStatus = async (newStatus: CaseStatus) => {
     if (!caseItem) return;
+    if (newStatus === 'Found') {
+      setShowStatusDropdown(false);
+      setShowFoundRemoveModal(true);
+      return;
+    }
     try {
       const res = await apiService.updateCase(caseItem.caseId, { status: newStatus });
       setCaseItem(res.case);
@@ -97,6 +135,44 @@ export const CaseDetailsPage: React.FC = () => {
     } catch {
       // ignore
     }
+  };
+
+  const handleVerifyReport = async (verificationStatus: 'Verified' | 'Rejected') => {
+    if (!caseItem) return;
+    const res = await apiService.verifyCaseReport(caseItem.caseId, verificationStatus);
+    if (res.case) setCaseItem(res.case);
+    setStatusSuccessMsg(`Report verification marked "${verificationStatus}".`);
+    setTimeout(() => setStatusSuccessMsg(null), 3500);
+  };
+
+  const handleSubmitSighting = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!caseItem || !newSightingArea.trim() || !newSightingDesc.trim()) return;
+    const res = await apiService.submitSighting({
+      caseId: caseItem.caseId,
+      reportedArea: newSightingArea.trim(),
+      description: newSightingDesc.trim(),
+      submittedBy: user?.name || 'Approved Coordinator'
+    });
+    setSightings((prev) => [res.sighting, ...prev]);
+    setNewSightingArea('');
+    setNewSightingDesc('');
+    setStatusSuccessMsg('Sighting logged as Pending Verification.');
+    setTimeout(() => setStatusSuccessMsg(null), 3500);
+  };
+
+  const handleVerifySighting = async (sightingId: string, status: 'Verified' | 'Rejected') => {
+    const res = await apiService.verifySighting(sightingId, status);
+    setSightings((prev) => prev.map((s) => (s.sightingId === sightingId ? res.sighting : s)));
+    setStatusSuccessMsg(`Sighting ${sightingId} marked "${status}".`);
+    setTimeout(() => setStatusSuccessMsg(null), 3500);
+  };
+
+  const handleConfirmFoundAndRemove = async () => {
+    if (!caseItem) return;
+    await apiService.markFoundAndRemoveProfile(caseItem.caseId);
+    setShowFoundRemoveModal(false);
+    navigate('/cases');
   };
 
   const handleRequestPermission = async () => {
@@ -219,7 +295,7 @@ export const CaseDetailsPage: React.FC = () => {
               <ArrowLeft className="w-4 h-4" /> Back to Case Directory
             </button>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               {/* Grant Access Button for Admins */}
               {user?.role === 'Admin' && (
                 <button
@@ -229,6 +305,46 @@ export const CaseDetailsPage: React.FC = () => {
                   <Plus className="w-3.5 h-3.5" /> Grant Investigation Access
                 </button>
               )}
+
+              <button
+                onClick={async () => {
+                  const firstPhoto = caseItem.photos?.[0];
+                  const safeArea = sanitizePublicArea(caseItem.lastSeenLocation);
+                  const shareUrl = buildCaseShareUrl(caseItem.caseId, {
+                    name: caseItem.name,
+                    age: caseItem.age,
+                    location: safeArea,
+                    lastSeenDate: caseItem.lastSeenDate,
+                    photo: firstPhoto && /^https?:\/\//i.test(firstPhoto) ? firstPhoto : undefined
+                  });
+                  const shareTitle = `Missing Person Lead Alert: ${caseItem.name} (${caseItem.age} yrs) — Case ${caseItem.caseId}`;
+                  const shareText = `General area: ${safeArea} (${caseItem.lastSeenDate}). Phone numbers & home addresses hidden. Review on ReturnHome.`;
+                  try {
+                    if (navigator.share) {
+                      await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+                      setShareStatusMsg('Case preview shared (phone numbers, addresses & live location excluded).');
+                    } else if (navigator.clipboard) {
+                      await navigator.clipboard.writeText(shareUrl);
+                      setShareStatusMsg(`Redacted share link copied (${shareUrl})`);
+                    }
+                  } catch {
+                    setShareStatusMsg(`Share link ready: ${shareUrl}`);
+                  }
+                  setTimeout(() => setShareStatusMsg(null), 4000);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/30 text-xs font-semibold text-emerald-300 flex items-center gap-1.5"
+                title="Copy WhatsApp / Social preview link (excludes phone numbers, home addresses & live coordinates)"
+              >
+                <Share2 className="w-3.5 h-3.5" /> Share Case Preview
+              </button>
+
+              <button
+                onClick={() => setShowFoundRemoveModal(true)}
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-md flex items-center gap-1.5 transition-colors"
+                title="Mark person found and permanently remove profile, photos, addresses & phones"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" /> Person Found — Remove Profile
+              </button>
 
               <button
                 onClick={() => navigate(`/cases/${caseItem.caseId}/edit`)}
@@ -257,6 +373,35 @@ export const CaseDetailsPage: React.FC = () => {
               </button>
             </div>
           </div>
+
+          {/* Person Found — Remove Profile Modal */}
+          {showFoundRemoveModal && (
+            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-slate-900 border border-emerald-500/40 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+                <h3 className="font-extrabold text-white text-base flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400" /> Mark Person Found &amp; Remove Profile
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Confirming <strong>{caseItem.name}</strong> ({caseItem.caseId}) has been found will{' '}
+                  <strong>permanently remove</strong> their profile, uploaded photographs, home addresses, contact phone numbers, and match leads from active search and public tracking.
+                </p>
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <button
+                    onClick={() => setShowFoundRemoveModal(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleConfirmFoundAndRemove}
+                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md"
+                  >
+                    Confirm Found &amp; Remove Profile
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Grant Permission Modal */}
           {showGrantModal && (
@@ -302,6 +447,13 @@ export const CaseDetailsPage: React.FC = () => {
             </div>
           )}
 
+          {/* Share Status Banner */}
+          {shareStatusMsg && (
+            <div className="p-3 bg-cyan-500/20 border border-cyan-500/40 text-cyan-200 rounded-xl text-xs flex items-center gap-2 font-bold">
+              <Share2 className="w-4 h-4 text-cyan-300" /> {shareStatusMsg}
+            </div>
+          )}
+
           {/* Status Update Success Banner */}
           {statusSuccessMsg && (
             <div className="p-3 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs flex items-center gap-2 font-bold animate-pulse">
@@ -316,6 +468,7 @@ export const CaseDetailsPage: React.FC = () => {
               <img
                 src={caseItem.photos[0] || 'https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?auto=format&fit=crop&w=600&q=80'}
                 alt={caseItem.name}
+                decoding="async"
                 className="w-36 h-44 object-cover rounded-xl border-2 border-slate-700 shadow-md shrink-0"
               />
 
@@ -409,13 +562,52 @@ export const CaseDetailsPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Report Verification Bar */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5">
+              <span className="text-slate-400 font-semibold">Report Verification:</span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full font-bold border ${
+                  caseItem.verificationStatus === 'Verified'
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                    : caseItem.verificationStatus === 'Rejected'
+                    ? 'bg-red-500/20 text-red-300 border-red-500/40'
+                    : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                }`}
+              >
+                {caseItem.verificationStatus || 'Pending Verification'}
+              </span>
+              {caseItem.verifiedBy && (
+                <span className="text-[11px] text-slate-400">by {caseItem.verifiedBy}</span>
+              )}
+            </div>
+
+            {(user?.role === 'Admin' || user?.role === 'Investigator') && (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => handleVerifyReport('Verified')}
+                  className="px-3 py-1 rounded-lg bg-emerald-600/25 border border-emerald-500/40 hover:bg-emerald-600/40 text-emerald-200 font-bold"
+                >
+                  Verify Report
+                </button>
+                <button
+                  onClick={() => handleVerifyReport('Rejected')}
+                  className="px-3 py-1 rounded-lg bg-red-600/20 border border-red-500/40 hover:bg-red-600/35 text-red-300 font-bold"
+                >
+                  Mark Unverified / Reject
+                </button>
+              </div>
+            )}
+          </div>
+
           <BrandDisclaimer variant="compact" />
 
           {/* Navigation Tabs */}
-          <div className="flex items-center gap-2 border-b border-slate-800 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 text-xs font-semibold">
             {[
               { id: 'info', label: 'Person & Case Details' },
               { id: 'matches', label: `Candidate Leads (${matches.length})` },
+              { id: 'sightings', label: `Sightings Verification (${sightings.length})` },
               { id: 'timeline', label: `Investigation Timeline (${timeline.length})` },
               { id: 'notes', label: `Investigator Notes (${notesList.length})` }
             ].map((t) => (
@@ -463,7 +655,7 @@ export const CaseDetailsPage: React.FC = () => {
               </div>
 
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
-                <h3 className="font-bold text-white text-sm pb-2 border-b border-slate-800">Circumstances & Contact</h3>
+                <h3 className="font-bold text-white text-sm pb-2 border-b border-slate-800">Circumstances &amp; Restricted Contact</h3>
                 <div className="space-y-3 text-xs">
                   <div>
                     <span className="text-slate-500 block">Disappearance Description</span>
@@ -474,10 +666,100 @@ export const CaseDetailsPage: React.FC = () => {
                     <p className="text-slate-300 leading-relaxed">{caseItem.clothingDescription}</p>
                   </div>
                   <div className="pt-2 border-t border-slate-800">
-                    <span className="text-slate-500 block">Reporting Authority</span>
-                    <strong className="text-white">{caseItem.contactAuthority} ({caseItem.contactNumber})</strong>
+                    <span className="text-slate-500 block">Reporting Authority (Approved Access Only)</span>
+                    <strong className="text-white">
+                      {caseItem.contactAuthority}{' '}
+                      {caseItem.contactNumber ? `(${caseItem.contactNumber})` : '(Contact protected)'}
+                    </strong>
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* Sightings Verification Tab */}
+          {activeTab === 'sightings' && (
+            <div className="space-y-5">
+              <form onSubmit={handleSubmitSighting} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+                <h3 className="font-bold text-white text-sm">Log Reported Sighting (Requires Verification)</h3>
+                <p className="text-[11px] text-slate-400">
+                  All sightings start as <strong>Pending Verification</strong> and do not become active leads until reviewed by an approved investigator.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={newSightingArea}
+                    onChange={(e) => setNewSightingArea(e.target.value)}
+                    placeholder="General Area / Locality (never post home address)"
+                    className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-500"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={newSightingDesc}
+                    onChange={(e) => setNewSightingDesc(e.target.value)}
+                    placeholder="Sighting observation & corroboration notes..."
+                    className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-500"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs"
+                >
+                  Submit Sighting for Verification
+                </button>
+              </form>
+
+              <div className="space-y-3">
+                {sightings.length === 0 ? (
+                  <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl text-center text-xs text-slate-400">
+                    No sightings logged for this case yet.
+                  </div>
+                ) : (
+                  sightings.map((s) => (
+                    <div key={s.sightingId} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-cyan-400">{s.sightingId}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              s.verificationStatus === 'Verified'
+                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                                : s.verificationStatus === 'Rejected'
+                                ? 'bg-red-500/20 text-red-300 border-red-500/40'
+                                : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                            }`}
+                          >
+                            {s.verificationStatus}
+                          </span>
+                        </div>
+                        <div className="text-slate-200 font-semibold">{s.reportedArea}</div>
+                        <p className="text-slate-400">{s.description}</p>
+                        <div className="text-[10px] text-slate-500">
+                          Submitted by {s.submittedBy} • {s.verifiedBy ? `Reviewed by ${s.verifiedBy}` : 'Awaiting coordinator review'}
+                        </div>
+                      </div>
+
+                      {(user?.role === 'Admin' || user?.role === 'Investigator') && s.verificationStatus === 'Pending Verification' && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            onClick={() => handleVerifySighting(s.sightingId, 'Verified')}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+                          >
+                            Verify Sighting
+                          </button>
+                          <button
+                            onClick={() => handleVerifySighting(s.sightingId, 'Rejected')}
+                            className="px-3 py-1.5 rounded-lg bg-red-600/20 border border-red-500/40 text-red-300 font-bold"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}

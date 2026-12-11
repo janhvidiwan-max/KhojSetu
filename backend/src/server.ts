@@ -3,6 +3,7 @@ import http from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 import { connectDB } from './config/db';
 
@@ -12,6 +13,7 @@ import matchRoutes from './routes/matchRoutes';
 import videoRoutes from './routes/videoRoutes';
 import dashboardRoutes from './routes/dashboardRoutes';
 import auditRoutes from './routes/auditRoutes';
+import { getCaseSharePage } from './controllers/shareController';
 
 dotenv.config();
 
@@ -75,6 +77,38 @@ app.use('/api/matches', matchRoutes);
 app.use('/api/videos', videoRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/audit', auditRoutes);
+
+// Social Preview Meta Page for Shared Cases (WhatsApp / Twitter / Facebook crawlers)
+app.get('/share/cases/:id', getCaseSharePage);
+
+// Serve pre-rendered static frontend & SPA fallback when frontend/dist exists
+const candidateDistDirs = [
+  path.resolve(__dirname, '../../frontend/dist'),
+  path.resolve(__dirname, '../../../frontend/dist')
+];
+const frontendDistDir = candidateDistDirs.find((dir) =>
+  fs.existsSync(path.join(dir, 'index.html'))
+);
+
+if (frontendDistDir) {
+  app.use(
+    express.static(frontendDistDir, {
+      index: 'index.html',
+      extensions: ['html']
+    })
+  );
+
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+      return next();
+    }
+    const spaShell = path.join(frontendDistDir, 'app.html');
+    const fallbackFile = fs.existsSync(spaShell)
+      ? spaShell
+      : path.join(frontendDistDir, 'index.html');
+    return res.sendFile(fallbackFile);
+  });
+}
 
 // General 404 handler
 app.use((req, res) => {

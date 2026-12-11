@@ -1,3 +1,5 @@
+import { User, MissingPersonCase, CandidateMatch, TimelineEvent, AuditLogItem, DashboardStats, SightingReport } from '../types';
+
 // Initial Mock Database
 const INITIAL_CASES: MissingPersonCase[] = [
   {
@@ -189,7 +191,7 @@ autoSanitizeLocalStorage();
 
 const API_BASE_URL = '/api';
 
-// Helper for HTTP requests
+// Helper for HTTP requests with slow-network timeout protection
 async function fetchAPI<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('returnhome_token');
   const headers: Record<string, string> = {
@@ -201,10 +203,24 @@ async function fetchAPI<T>(endpoint: string, options: RequestInit = {}): Promise
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 4500);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+      signal: options.signal ?? controller.signal,
+    });
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Request timeout - fetch aborted on slow connection');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   const contentType = response.headers.get('content-type');
   if (!contentType || !contentType.includes('application/json')) {
@@ -281,6 +297,19 @@ const INITIAL_MATCHES: CandidateMatch[] = [
   }
 ];
 
+function getRemovedProfileIds(): string[] {
+  try {
+    const raw = localStorage.getItem('returnhome_removed_profiles');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.map((r: any) => String(r.caseId || '').toUpperCase());
+    }
+  } catch {
+    // Ignore
+  }
+  return [];
+}
+
 // Helper to get local storage cases
 function getLocalCases(): MissingPersonCase[] {
   let userCases: MissingPersonCase[] = [];
@@ -293,23 +322,26 @@ function getLocalCases(): MissingPersonCase[] {
     // Ignore error
   }
 
-  // Filter out purged test case MP-2026-9604
-  userCases = userCases.filter((c) => c.caseId !== 'MP-2026-9604');
+  const removedIds = new Set(getRemovedProfileIds());
 
-  // Replace stale Rohan Gupta entry with Rajesh Kumar if present
-  userCases = userCases.map((c) => {
-    if (c.caseId === 'MP-2026-0003' && (c.name === 'Rohan Gupta' || c.age === 72)) {
-      return INITIAL_CASES[2];
-    }
-    return c;
-  });
+  // Filter out purged cases & user-removed found profiles
+  userCases = userCases.filter(
+    (c) => c.caseId !== 'MP-2026-9604' && !removedIds.has(c.caseId.toUpperCase())
+  );
 
-  // Combine INITIAL_CASES and userCases into a deduplicated Map
+  // Combine INITIAL_CASES and userCases into a deduplicated Map (preserving removals)
   const map = new Map<string, MissingPersonCase>();
-  INITIAL_CASES.forEach((c) => map.set(c.caseId, c));
+  INITIAL_CASES.forEach((c) => {
+    if (!removedIds.has(c.caseId.toUpperCase())) {
+      map.set(c.caseId, c);
+    }
+  });
   userCases.forEach((c) => map.set(c.caseId, c));
 
-  const result = Array.from(map.values());
+  const result = Array.from(map.values()).map((c) => ({
+    ...c,
+    verificationStatus: c.verificationStatus || 'Verified'
+  }));
   try {
     localStorage.setItem('returnhome_cases', JSON.stringify(result));
   } catch {
@@ -320,6 +352,37 @@ function getLocalCases(): MissingPersonCase[] {
 
 function saveLocalCases(cases: MissingPersonCase[]) {
   localStorage.setItem('returnhome_cases', JSON.stringify(cases));
+}
+
+function getLocalSightings(): SightingReport[] {
+  try {
+    const raw = localStorage.getItem('returnhome_sightings');
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // Ignore
+  }
+  const initial: SightingReport[] = [
+    {
+      sightingId: 'SIGHT-2026-001',
+      caseId: 'MP-2026-0001',
+      reportedArea: 'Delhi NCR Transport Corridor',
+      observedAt: '2026-09-07T14:40:00Z',
+      description: 'Reported spotting a minor matching jacket description near exit concourse.',
+      submittedBy: 'Public Tip Line',
+      verificationStatus: 'Pending Verification',
+      createdAt: '2026-09-07T14:45:00Z'
+    }
+  ];
+  try {
+    localStorage.setItem('returnhome_sightings', JSON.stringify(initial));
+  } catch {
+    // Ignore
+  }
+  return initial;
+}
+
+function saveLocalSightings(sightings: SightingReport[]) {
+  localStorage.setItem('returnhome_sightings', JSON.stringify(sightings));
 }
 
 // Helper to get local storage matches
@@ -493,12 +556,20 @@ export const apiService = {
   },
 
   async createCase(caseData: Partial<MissingPersonCase>) {
+    const hasPhotos = Array.isArray(caseData.photos) && caseData.photos.length > 0;
+    if (hasPhotos && !caseData.photoConsent?.granted) {
+      throw new Error('Explicit photo upload and facial-matching consent is required before uploading photographs.');
+    }
+
     try {
       return await fetchAPI<{ success: boolean; case: MissingPersonCase; message: string }>('/cases', {
         method: 'POST',
         body: JSON.stringify(caseData),
       });
-    } catch {
+    } catch (err: any) {
+      if (err?.message && !err.message.includes('Non-JSON') && !err.message.includes('fetch')) {
+        throw err;
+      }
       const cases = getLocalCases();
       const newCase: MissingPersonCase = {
         caseId: `MP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -519,9 +590,8 @@ export const apiService = {
         clothingDescription: caseData.clothingDescription || 'Not specified',
         status: (caseData.status as any) || 'Active',
         priority: (caseData.priority as any) || 'High',
-        photos: caseData.photos && caseData.photos.length > 0 ? caseData.photos : [
-          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80'
-        ],
+        photos: hasPhotos ? caseData.photos! : [],
+        photoConsent: hasPhotos ? caseData.photoConsent : undefined,
         contactAuthority: caseData.contactAuthority || 'Special Missing Unit',
         contactNumber: caseData.contactNumber || '+91-11-23410000',
         createdBy: 'Inspector Vikram Singh',
@@ -532,7 +602,7 @@ export const apiService = {
       const updated = [newCase, ...cases];
       saveLocalCases(updated);
 
-      return { success: true, case: newCase, message: 'Case registered successfully & 512-D embeddings extracted.' };
+      return { success: true, case: newCase, message: 'Case registered successfully with verified photo consent.' };
     }
   },
 
@@ -542,7 +612,10 @@ export const apiService = {
         method: 'PUT',
         body: JSON.stringify(updates),
       });
-    } catch {
+    } catch (err: any) {
+      if (err?.message && !err.message.includes('Non-JSON') && !err.message.includes('fetch')) {
+        throw err;
+      }
       const cases = getLocalCases();
       const idx = cases.findIndex((c) => c.caseId.toLowerCase() === id.toLowerCase());
       if (idx !== -1) {
@@ -564,7 +637,7 @@ export const apiService = {
     }
 
     const cases = getLocalCases();
-    const filtered = cases.filter((c) => c.caseId.toLowerCase() !== id.toLowerCase() && c.id !== id);
+    const filtered = cases.filter((c) => c.caseId.toLowerCase() !== id.toLowerCase() && (c as any).id !== id);
     saveLocalCases(filtered);
 
     const matches = getLocalMatches();
@@ -585,26 +658,54 @@ export const apiService = {
       return await fetchAPI<{ success: boolean; total: number; matches: CandidateMatch[] }>(`/matches?${query}`);
     } catch {
       const matches = getLocalMatches();
-      let filtered = [...matches];
+      let filtered = matches.map((m) => ({
+        ...m,
+        resultType: 'INVESTIGATION_LEAD' as const,
+        isIdentification: false,
+        requiresHumanReview: true,
+        advisory:
+          m.advisory ||
+          'AI-generated matches are probabilistic investigation leads only — never positive identifications. Independent human verification is mandatory.'
+      }));
 
       if (params.status && params.status !== 'All') {
         filtered = filtered.filter((m) => m.status === params.status);
+      }
+      if (params.cameraId && params.cameraId !== 'All') {
+        filtered = filtered.filter((m) => m.cameraId === params.cameraId);
+      }
+      if (params.caseId) {
+        filtered = filtered.filter((m) => m.caseId === params.caseId);
+      }
+      if (params.minScore) {
+        filtered = filtered.filter((m) => m.similarityScore >= Number(params.minScore));
       }
       if (params.confidenceTier && params.confidenceTier !== 'All') {
         filtered = filtered.filter((m) => m.confidenceTier === params.confidenceTier);
       }
 
+      filtered.sort((a, b) => b.similarityScore - a.similarityScore);
       return { success: true, total: filtered.length, matches: filtered };
     }
   },
 
-  async reviewMatch(matchId: string, status: string, notes: string) {
+  async reviewMatch(matchId: string, status: string, notes: string, humanAcknowledged = false) {
+    if (!notes || !notes.trim()) {
+      throw new Error('Investigator visual verification notes & rationale are required before submitting a lead review.');
+    }
+    if ((status === 'Accepted Lead' || status === 'Verified') && !humanAcknowledged) {
+      throw new Error('You must confirm human visual review and acknowledge this is an investigative lead—not a positive identification.');
+    }
+
     try {
       return await fetchAPI<{ success: boolean; match: CandidateMatch; message: string }>(`/matches/${matchId}/review`, {
         method: 'PUT',
-        body: JSON.stringify({ status, notes }),
+        body: JSON.stringify({ status, notes: notes.trim(), humanAcknowledged }),
       });
-    } catch {
+    } catch (err: any) {
+      if (err?.message && !err.message.includes('Non-JSON') && !err.message.includes('fetch')) {
+        throw err;
+      }
       const matches = getLocalMatches();
       const idx = matches.findIndex((m) => m.matchId.toLowerCase() === matchId.toLowerCase());
       let updatedMatch = matches[0];
@@ -612,14 +713,18 @@ export const apiService = {
         matches[idx] = {
           ...matches[idx],
           status: status as any,
-          notes,
+          notes: notes.trim(),
+          humanAcknowledged,
+          isIdentification: false,
+          resultType: 'INVESTIGATION_LEAD',
+          requiresHumanReview: true,
           reviewedBy: 'Inspector Vikram Singh',
           reviewedAt: new Date().toISOString()
         };
         updatedMatch = matches[idx];
         saveLocalMatches(matches);
       }
-      return { success: true, match: updatedMatch, message: `Match review updated to ${status}.` };
+      return { success: true, match: updatedMatch, message: `Candidate lead review recorded as ${status}.` };
     }
   },
 
@@ -657,6 +762,12 @@ export const apiService = {
         confidenceTier: 'HIGH',
         trackingId: 'TRACK-00021',
         status: 'Pending Review',
+        resultType: 'INVESTIGATION_LEAD',
+        isIdentification: false,
+        requiresHumanReview: true,
+        humanAcknowledged: false,
+        advisory:
+          'AI-generated matches are probabilistic investigation leads only — never positive identifications. Independent human verification is mandatory.',
         createdAt: new Date().toISOString()
       };
 
@@ -775,18 +886,23 @@ export const apiService = {
   // Permissions & Role Access Control
   async checkCaseAccess(caseId: string, user: User | null): Promise<{ hasAccess: boolean; reason?: string }> {
     if (!user) return { hasAccess: false, reason: 'User not authenticated' };
+    if (user.approvalStatus === 'Pending' || user.approvalStatus === 'Revoked' || user.status === 'Pending Approval' || user.status === 'Inactive') {
+      return {
+        hasAccess: false,
+        reason: 'Your account must be approved by an administrator before viewing sensitive records, phone numbers, addresses, or photos.'
+      };
+    }
     if (user.role === 'Admin') return { hasAccess: true };
 
     const cases = getLocalCases();
     const foundCase = cases.find((c) => c.caseId.toLowerCase() === caseId.toLowerCase());
     if (!foundCase) return { hasAccess: true }; // New case / fallback
 
-    // Public / Viewer role: Only their own submitted cases
+    // Public / Viewer role: Never expose other users' sensitive records
     if (user.role === 'Viewer' || user.role === 'Public') {
-      const isOwner = foundCase.reporterEmail?.toLowerCase() === user.email.toLowerCase();
       return {
-        hasAccess: isOwner,
-        reason: isOwner ? undefined : 'Public citizens can only view cases submitted by their own account.'
+        hasAccess: false,
+        reason: 'Sensitive investigation records, phone numbers, home addresses, and locations are restricted to approved coordinators.'
       };
     }
 
@@ -883,5 +999,301 @@ export const apiService = {
   async getCasePermissions(caseId: string): Promise<any[]> {
     const perms = getLocalPermissions();
     return perms.filter((p) => p.caseId.toLowerCase() === caseId.toLowerCase());
+  },
+
+  // Report verification (Pending Verification -> Verified / Rejected)
+  async verifyCaseReport(caseId: string, verificationStatus: 'Verified' | 'Rejected' | 'Pending Verification', notes = '') {
+    try {
+      return await fetchAPI<{ success: boolean; case: MissingPersonCase; message: string }>(`/cases/${caseId}/verify`, {
+        method: 'PUT',
+        body: JSON.stringify({ verificationStatus, notes }),
+      });
+    } catch {
+      const cases = getLocalCases();
+      const idx = cases.findIndex((c) => c.caseId.toLowerCase() === caseId.toLowerCase());
+      if (idx !== -1) {
+        cases[idx] = {
+          ...cases[idx],
+          verificationStatus,
+          verifiedBy: 'Approved Reviewer',
+          verifiedAt: new Date().toISOString(),
+          verificationNotes: notes,
+          updatedAt: new Date().toISOString()
+        };
+        saveLocalCases(cases);
+        return { success: true, case: cases[idx], message: `Report marked as ${verificationStatus}.` };
+      }
+      throw new Error('Case not found.');
+    }
+  },
+
+  // Remove profile & personal data once the person is found
+  async markFoundAndRemoveProfile(caseId: string) {
+    try {
+      await fetchAPI<{ success: boolean; message: string }>(`/cases/${caseId}/found-remove`, {
+        method: 'POST',
+      });
+    } catch {
+      // Proceed with local cleanup
+    }
+
+    const removedAt = new Date().toISOString();
+    try {
+      const rawRemoved = localStorage.getItem('returnhome_removed_profiles');
+      const existingRemoved = rawRemoved ? JSON.parse(rawRemoved) : [];
+      existingRemoved.unshift({ caseId, status: 'Found', profileRemoved: true, removedAt });
+      localStorage.setItem('returnhome_removed_profiles', JSON.stringify(existingRemoved));
+    } catch {
+      // Ignore
+    }
+
+    const cases = getLocalCases().filter((c) => c.caseId.toLowerCase() !== caseId.toLowerCase());
+    saveLocalCases(cases);
+
+    const matches = getLocalMatches().filter((m) => m.caseId.toLowerCase() !== caseId.toLowerCase());
+    saveLocalMatches(matches);
+
+    const sightings = getLocalSightings().filter((s) => s.caseId.toLowerCase() !== caseId.toLowerCase());
+    saveLocalSightings(sightings);
+
+    const perms = getLocalPermissions().filter((p) => p.caseId.toLowerCase() !== caseId.toLowerCase());
+    saveLocalPermissions(perms);
+
+    return {
+      success: true,
+      caseId,
+      profileRemoved: true,
+      removedAt,
+      message: `Person marked Found and profile ${caseId} (photos, phone numbers, addresses, and match leads) removed.`
+    };
+  },
+
+  // Redacted public citizen intake & tracking (never exposes phones, home addresses, or live locations)
+  async submitPublicReport(payload: {
+    personName: string;
+    age: string | number;
+    lastLocation: string;
+    contactName: string;
+    contactPhone: string;
+    photos?: string[];
+    photoConsent?: any;
+  }) {
+    try {
+      return await fetchAPI<{
+        success: boolean;
+        trackingCode: string;
+        verificationStatus: string;
+        reportStatus: string;
+        message: string;
+      }>('/cases/public-submit', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    } catch (err: any) {
+      if (err?.message && !err.message.includes('Non-JSON') && !err.message.includes('fetch')) {
+        throw err;
+      }
+      const trackingCode = `PUB-REF-${Math.floor(1000 + Math.random() * 9000)}`;
+      const now = new Date().toISOString();
+      try {
+        const raw = localStorage.getItem('returnhome_public_reports');
+        const list = raw ? JSON.parse(raw) : [];
+        list.unshift({
+          trackingCode,
+          personName: payload.personName,
+          age: Number(payload.age),
+          lastLocation: payload.lastLocation,
+          contactName: payload.contactName,
+          // Stored confidentially — never returned in trackPublicReport
+          contactPhone: payload.contactPhone,
+          photos: payload.photos || [],
+          photoConsent: payload.photoConsent,
+          verificationStatus: 'Pending Verification',
+          reportStatus: 'RECEIVED — PENDING HUMAN VERIFICATION',
+          profileRemoved: false,
+          createdAt: now,
+          lastUpdated: now
+        });
+        localStorage.setItem('returnhome_public_reports', JSON.stringify(list));
+      } catch {
+        // Ignore
+      }
+      return {
+        success: true,
+        trackingCode,
+        verificationStatus: 'Pending Verification',
+        reportStatus: 'RECEIVED — PENDING HUMAN VERIFICATION',
+        message: 'Report received confidentially and queued for verification.'
+      };
+    }
+  },
+
+  async trackPublicReport(code: string): Promise<{
+    code: string;
+    status: string;
+    verificationStatus: string;
+    profileRemoved: boolean;
+    lastUpdated: string;
+    privacyNotice: string;
+  } | null> {
+    const cleanCode = code.trim().toUpperCase();
+    try {
+      const res = await fetchAPI<{ success: boolean; report: any }>(`/cases/public-status/${encodeURIComponent(cleanCode)}`);
+      if (res?.report) return res.report;
+    } catch {
+      // Fallback local check
+    }
+
+    try {
+      const rawRemoved = localStorage.getItem('returnhome_removed_profiles');
+      const removed = rawRemoved ? JSON.parse(rawRemoved) : [];
+      const hitRemoved = removed.find((r: any) => String(r.caseId || '').toUpperCase() === cleanCode);
+      if (hitRemoved) {
+        return {
+          code: cleanCode,
+          status: 'Person Found — Profile Removed',
+          verificationStatus: 'Verified',
+          profileRemoved: true,
+          lastUpdated: hitRemoved.removedAt,
+          privacyNotice: 'Personal details, photos, phone numbers, and locations have been removed.'
+        };
+      }
+
+      const rawPub = localStorage.getItem('returnhome_public_reports');
+      const pubList = rawPub ? JSON.parse(rawPub) : [];
+      const hit = pubList.find((r: any) => String(r.trackingCode || '').toUpperCase() === cleanCode);
+      if (hit) {
+        return {
+          code: hit.trackingCode,
+          status: hit.reportStatus,
+          verificationStatus: hit.verificationStatus || 'Pending Verification',
+          profileRemoved: Boolean(hit.profileRemoved),
+          lastUpdated: hit.lastUpdated,
+          privacyNotice: 'For safety, phone numbers, home addresses, and exact locations are never shown on public lookups.'
+        };
+      }
+    } catch {
+      // Ignore
+    }
+    return null;
+  },
+
+  // Sightings verification
+  async getSightings(caseId?: string): Promise<SightingReport[]> {
+    try {
+      const qs = caseId ? `?caseId=${encodeURIComponent(caseId)}` : '';
+      const res = await fetchAPI<{ success: boolean; sightings: SightingReport[] }>(`/matches/sightings${qs}`);
+      if (res?.sightings) return res.sightings;
+    } catch {
+      // Fallback local store
+    }
+    const all = getLocalSightings();
+    return caseId ? all.filter((s) => s.caseId.toLowerCase() === caseId.toLowerCase()) : all;
+  },
+
+  async submitSighting(payload: { caseId: string; reportedArea: string; description: string; submittedBy?: string }) {
+    try {
+      return await fetchAPI<{ success: boolean; sighting: SightingReport; message: string }>('/matches/sightings', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      const list = getLocalSightings();
+      const newSighting: SightingReport = {
+        sightingId: `SIGHT-2026-${String(list.length + 1).padStart(3, '0')}`,
+        caseId: payload.caseId,
+        reportedArea: payload.reportedArea,
+        observedAt: new Date().toISOString(),
+        description: payload.description,
+        submittedBy: payload.submittedBy || 'Coordinator Tip',
+        verificationStatus: 'Pending Verification',
+        createdAt: new Date().toISOString()
+      };
+      saveLocalSightings([newSighting, ...list]);
+      return { success: true, sighting: newSighting, message: 'Sighting queued for verification.' };
+    }
+  },
+
+  async verifySighting(sightingId: string, verificationStatus: 'Verified' | 'Rejected', notes = '') {
+    try {
+      return await fetchAPI<{ success: boolean; sighting: SightingReport; message: string }>(`/matches/sightings/${sightingId}/verify`, {
+        method: 'PUT',
+        body: JSON.stringify({ verificationStatus, notes }),
+      });
+    } catch {
+      const list = getLocalSightings();
+      const idx = list.findIndex((s) => s.sightingId === sightingId);
+      if (idx !== -1) {
+        list[idx] = {
+          ...list[idx],
+          verificationStatus,
+          verifiedBy: 'Approved Investigator',
+          verifiedAt: new Date().toISOString(),
+          verificationNotes: notes
+        };
+        saveLocalSightings(list);
+        return { success: true, sighting: list[idx], message: `Sighting marked ${verificationStatus}.` };
+      }
+      throw new Error('Sighting not found.');
+    }
+  },
+
+  // Admin user approval controls
+  async getUsers(): Promise<User[]> {
+    try {
+      const res = await fetchAPI<{ success: boolean; users: User[] }>('/auth/users');
+      if (res?.users) return res.users;
+    } catch {
+      // Fallback local list + seeded users
+    }
+    const defaults: User[] = [
+      { id: 'usr-admin-1', name: 'Inspector Vikram Singh', email: 'vikram.singh@returnhome.gov.in', role: 'Admin', organization: 'Special Missing Persons Unit', status: 'Active', approvalStatus: 'Approved', createdAt: '2026-01-15T09:00:00Z' },
+      { id: 'usr-investigator-1', name: 'Officer Ananya Sen', email: 'ananya.sen@returnhome.gov.in', role: 'Investigator', organization: 'Crime Branch Unit', status: 'Active', approvalStatus: 'Approved', createdAt: '2026-02-01T10:30:00Z' },
+      { id: 'usr-analyst-1', name: 'Dr. Rajesh Rao', email: 'rajesh.rao@returnhome.gov.in', role: 'Analyst', organization: 'Forensic Video Lab', status: 'Active', approvalStatus: 'Approved', createdAt: '2026-03-10T14:15:00Z' },
+      { id: 'usr-viewer-1', name: 'Sunita Sharma', email: 'sunita.sharma@childrescue.org', role: 'Viewer', organization: 'Child Rescue Alliance NGO', status: 'Pending Approval', approvalStatus: 'Pending', createdAt: '2026-04-05T11:00:00Z' }
+    ];
+    try {
+      const stored = localStorage.getItem('returnhome_users');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          const map = new Map<string, User>();
+          defaults.forEach((u) => map.set(u.email.toLowerCase(), u));
+          parsed.forEach((u: any) => map.set(String(u.email || u.id).toLowerCase(), { ...u, approvalStatus: u.approvalStatus || 'Pending' }));
+          return Array.from(map.values());
+        }
+      }
+    } catch {
+      // Ignore
+    }
+    return defaults;
+  },
+
+  async updateUserApproval(userId: string, approvalStatus: 'Approved' | 'Pending' | 'Revoked', role?: string) {
+    try {
+      return await fetchAPI<{ success: boolean; user: User; message: string }>(`/auth/users/${userId}/approval`, {
+        method: 'PUT',
+        body: JSON.stringify({ approvalStatus, role }),
+      });
+    } catch {
+      const users = await this.getUsers();
+      const updated = users.map((u) =>
+        u.id === userId
+          ? {
+              ...u,
+              approvalStatus,
+              status: (approvalStatus === 'Approved' ? 'Active' : approvalStatus === 'Revoked' ? 'Inactive' : 'Pending Approval') as User['status'],
+              role: (role as any) || u.role
+            }
+          : u
+      );
+      try {
+        localStorage.setItem('returnhome_users', JSON.stringify(updated));
+      } catch {
+        // Ignore
+      }
+      const target = updated.find((u) => u.id === userId);
+      return { success: true, user: target, message: `User approval updated to ${approvalStatus}.` };
+    }
   }
 };

@@ -8,6 +8,10 @@ export interface SeedData {
   timeline: any[];
   auditLogs: any[];
   reports: any[];
+  publicReports: any[];
+  sightings: any[];
+  permissions: any[];
+  removedProfiles: any[];
 }
 
 export const initialMemoryStore: SeedData = {
@@ -19,7 +23,18 @@ export const initialMemoryStore: SeedData = {
       role: 'Admin',
       organization: 'Special Missing Persons Unit, Delhi Police',
       status: 'Active',
+      approvalStatus: 'Approved',
       createdAt: '2026-01-15T09:00:00.000Z'
+    },
+    {
+      id: 'usr-admin-demo',
+      name: 'Lead Administrator',
+      email: 'admin@returnhome.gov.in',
+      role: 'Admin',
+      organization: 'ReturnHome Command Center',
+      status: 'Active',
+      approvalStatus: 'Approved',
+      createdAt: '2026-01-20T09:00:00.000Z'
     },
     {
       id: 'usr-investigator-1',
@@ -28,7 +43,18 @@ export const initialMemoryStore: SeedData = {
       role: 'Investigator',
       organization: 'Crime Branch Investigation Division',
       status: 'Active',
+      approvalStatus: 'Approved',
       createdAt: '2026-02-01T10:30:00.000Z'
+    },
+    {
+      id: 'usr-investigator-demo',
+      name: 'Field Investigator',
+      email: 'investigator@returnhome.gov.in',
+      role: 'Investigator',
+      organization: 'ReturnHome Field Unit',
+      status: 'Active',
+      approvalStatus: 'Approved',
+      createdAt: '2026-02-15T10:30:00.000Z'
     },
     {
       id: 'usr-analyst-1',
@@ -37,6 +63,7 @@ export const initialMemoryStore: SeedData = {
       role: 'Analyst',
       organization: 'Forensic Video & AI Analysis Lab',
       status: 'Active',
+      approvalStatus: 'Approved',
       createdAt: '2026-03-10T14:15:00.000Z'
     },
     {
@@ -46,6 +73,7 @@ export const initialMemoryStore: SeedData = {
       role: 'Viewer',
       organization: 'Child Rescue Alliance NGO',
       status: 'Active',
+      approvalStatus: 'Pending',
       createdAt: '2026-04-05T11:00:00.000Z'
     }
   ],
@@ -73,6 +101,13 @@ export const initialMemoryStore: SeedData = {
         'https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?auto=format&fit=crop&w=600&q=80',
         'https://images.unsplash.com/photo-1503944583220-79d8926ad5e2?auto=format&fit=crop&w=600&q=80'
       ],
+      photoConsent: {
+        granted: true,
+        consentedByRole: 'Legal Guardian / Next of Kin',
+        consentedAt: '2026-09-05T15:45:00.000Z',
+        purpose: 'Missing-person facial feature search (human-reviewed leads only)',
+        version: '2026.1'
+      },
       contactAuthority: 'New Delhi Railway Police Station',
       contactNumber: '+91-11-23340001',
       createdBy: 'Officer Ananya Sen',
@@ -101,6 +136,13 @@ export const initialMemoryStore: SeedData = {
       photos: [
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80'
       ],
+      photoConsent: {
+        granted: true,
+        consentedByRole: 'Legal Guardian / Next of Kin',
+        consentedAt: '2026-09-06T20:10:00.000Z',
+        purpose: 'Missing-person facial feature search (human-reviewed leads only)',
+        version: '2026.1'
+      },
       contactAuthority: 'Kashmere Gate Police Headquarters',
       contactNumber: '+91-11-23860002',
       createdBy: 'Inspector Vikram Singh',
@@ -129,6 +171,13 @@ export const initialMemoryStore: SeedData = {
       photos: [
         'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80'
       ],
+      photoConsent: {
+        granted: true,
+        consentedByRole: 'Legal Guardian / Next of Kin',
+        consentedAt: '2026-09-04T12:00:00.000Z',
+        purpose: 'Missing-person facial feature search (human-reviewed leads only)',
+        version: '2026.1'
+      },
       contactAuthority: 'Kotwali Police Station',
       contactNumber: '+91-11-23275555',
       createdBy: 'Inspector Vikram Singh',
@@ -157,6 +206,13 @@ export const initialMemoryStore: SeedData = {
       photos: [
         'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80'
       ],
+      photoConsent: {
+        granted: true,
+        consentedByRole: 'Legal Guardian / Next of Kin',
+        consentedAt: '2026-09-03T10:00:00.000Z',
+        purpose: 'Missing-person facial feature search (human-reviewed leads only)',
+        version: '2026.1'
+      },
       contactAuthority: 'Metro Rail Police Unit',
       contactNumber: '+91-11-23415555',
       createdBy: 'Officer Rajiv Menon',
@@ -223,7 +279,11 @@ export const initialMemoryStore: SeedData = {
       confidenceTier: 'HIGH',
       trackingId: 'TRACK-00021',
       status: 'Pending Review',
-      notes: 'High face similarity detected in camera frame cluster TRACK-00021.',
+      resultType: 'INVESTIGATION_LEAD',
+      isIdentification: false,
+      requiresHumanReview: true,
+      humanAcknowledged: false,
+      notes: 'High face similarity detected in camera frame cluster TRACK-00021. Pending human inspection.',
       createdAt: '2026-09-07T14:32:10.000Z'
     },
     {
@@ -242,7 +302,11 @@ export const initialMemoryStore: SeedData = {
       confidenceTier: 'MEDIUM',
       trackingId: 'TRACK-00045',
       status: 'Pending Review',
-      notes: 'Subject spotted near ticketing queue.',
+      resultType: 'INVESTIGATION_LEAD',
+      isIdentification: false,
+      requiresHumanReview: true,
+      humanAcknowledged: false,
+      notes: 'Subject spotted near ticketing queue. Candidate lead requires human verification.',
       createdAt: '2026-09-07T15:10:45.000Z'
     },
     {
@@ -261,9 +325,13 @@ export const initialMemoryStore: SeedData = {
       confidenceTier: 'HIGH',
       trackingId: 'TRACK-00088',
       status: 'Accepted Lead',
+      resultType: 'INVESTIGATION_LEAD',
+      isIdentification: false,
+      requiresHumanReview: true,
+      humanAcknowledged: true,
       reviewedBy: 'Inspector Vikram Singh',
       reviewedAt: '2026-09-07T16:20:00',
-      notes: 'Investigator confirmed profile matches clothing description.',
+      notes: 'Investigator visually compared frames and accepted as field lead matching clothing description.',
       createdAt: '2026-09-07T16:05:00.000Z'
     }
   ],
@@ -354,7 +422,33 @@ export const initialMemoryStore: SeedData = {
       timestamp: '2026-09-07T16:20:00.000Z'
     }
   ],
-  reports: []
+  reports: [],
+  publicReports: [],
+  sightings: [
+    {
+      sightingId: 'SIGHT-2026-001',
+      caseId: 'MP-2026-0001',
+      reportedArea: 'Delhi NCR Transport Corridor',
+      observedAt: '2026-09-07T14:40:00Z',
+      description: 'Reported spotting a minor matching red jacket description near exit concourse.',
+      submittedBy: 'Public Tip Line',
+      verificationStatus: 'Pending Verification',
+      createdAt: '2026-09-07T14:45:00Z'
+    }
+  ],
+  permissions: [
+    {
+      permissionId: 'perm-101',
+      caseId: 'MP-2026-0001',
+      userId: 'usr-investigator-demo',
+      userEmail: 'investigator@returnhome.gov.in',
+      userName: 'Field Investigator',
+      grantedBy: 'Inspector Vikram Singh (Admin)',
+      status: 'Approved',
+      grantedAt: '2026-09-06T16:00:00Z'
+    }
+  ],
+  removedProfiles: []
 };
 
 // Global in-memory cache

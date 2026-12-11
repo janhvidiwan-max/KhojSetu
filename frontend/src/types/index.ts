@@ -1,4 +1,6 @@
 export type UserRole = 'Admin' | 'Investigator' | 'Analyst' | 'Viewer' | 'Public';
+export type ApprovalStatus = 'Approved' | 'Pending' | 'Revoked';
+export type VerificationStatus = 'Pending Verification' | 'Verified' | 'Rejected';
 
 export interface User {
   id: string;
@@ -7,12 +9,21 @@ export interface User {
   role: UserRole;
   organization: string;
   phone?: string;
-  status: 'Active' | 'Inactive';
+  status: 'Active' | 'Inactive' | 'Pending Approval';
+  approvalStatus?: ApprovalStatus;
   createdAt: string;
 }
 
 export type CaseStatus = 'Active' | 'Under Investigation' | 'Potential Match' | 'Found' | 'Closed';
 export type CasePriority = 'Low' | 'Medium' | 'High' | 'Critical';
+
+export interface PhotoConsent {
+  granted: boolean;
+  consentedByRole: string;
+  consentedAt: string;
+  purpose: string;
+  version: string;
+}
 
 export interface MissingPersonCase {
   caseId: string;
@@ -27,20 +38,44 @@ export interface MissingPersonCase {
   lastSeenDate: string;
   lastSeenTime: string;
   lastSeenLocation: string;
+  homeAddress?: string;
   latitude?: number;
   longitude?: number;
   description: string;
   clothingDescription: string;
   status: CaseStatus;
   priority: CasePriority;
+  verificationStatus?: VerificationStatus;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  verificationNotes?: string;
+  profileRemoved?: boolean;
+  removedAt?: string;
+  removedBy?: string;
+  restrictedAccess?: boolean;
   photos: string[];
+  photoConsent?: PhotoConsent;
   contactAuthority: string;
-  contactNumber: string;
+  contactNumber?: string;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
   assignedInvestigators?: string[]; // Array of emails authorized to investigate
   reporterEmail?: string; // Email of public citizen reporter
+}
+
+export interface SightingReport {
+  sightingId: string;
+  caseId: string;
+  reportedArea: string;
+  observedAt: string;
+  description: string;
+  submittedBy: string;
+  verificationStatus: VerificationStatus;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  verificationNotes?: string;
+  createdAt: string;
 }
 
 export interface CasePermission {
@@ -73,6 +108,11 @@ export interface CandidateMatch {
   confidenceTier: ConfidenceTier;
   trackingId: string;
   status: MatchStatus;
+  resultType?: 'INVESTIGATION_LEAD';
+  isIdentification?: boolean;
+  requiresHumanReview?: boolean;
+  humanAcknowledged?: boolean;
+  advisory?: string;
   reviewedBy?: string;
   reviewedAt?: string;
   notes?: string;

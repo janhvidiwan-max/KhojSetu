@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, UserPlus, Eye, Edit, Trash2 } from 'lucide-react';
+import { Search, Filter, UserPlus, Eye, Edit, Trash2, CheckCircle2 } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
@@ -39,6 +39,18 @@ export const MissingPersonsPage: React.FC = () => {
     if (window.confirm(`Are you sure you want to permanently delete case ${caseId} (${caseName})?`)) {
       await apiService.deleteCase(caseId);
       setCases(prev => prev.filter(c => c.caseId !== caseId));
+    }
+  };
+
+  const handleFoundAndRemove = async (e: React.MouseEvent, caseId: string, caseName: string) => {
+    e.stopPropagation();
+    if (
+      window.confirm(
+        `Mark ${caseName} (${caseId}) as FOUND and permanently remove their profile, photos, addresses, phone numbers, and match leads?`
+      )
+    ) {
+      await apiService.markFoundAndRemoveProfile(caseId);
+      setCases((prev) => prev.filter((c) => c.caseId !== caseId));
     }
   };
 
@@ -159,6 +171,8 @@ export const MissingPersonsPage: React.FC = () => {
                       <img
                         src={c.photos[0] || 'https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?auto=format&fit=crop&w=100&q=80'}
                         alt={c.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-9 h-9 rounded-full object-cover border border-slate-300 shadow-sm"
                       />
                     </td>
@@ -176,17 +190,33 @@ export const MissingPersonsPage: React.FC = () => {
                         {c.priority}
                       </span>
                     </td>
-                    <td className="py-3.5 px-3">
-                      <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                    <td className="py-3.5 px-3 space-y-1">
+                      <span className={`block w-fit text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
                         c.status === 'Potential Match' ? 'bg-amber-100 text-amber-900 border border-amber-300' :
                         c.status === 'Active' ? 'bg-blue-100 text-blue-900 border border-blue-300' :
                         'bg-emerald-100 text-emerald-900 border border-emerald-300'
                       }`}>
                         {c.status}
                       </span>
+                      <span className={`block w-fit text-[9px] font-bold px-2 py-0.5 rounded border ${
+                        c.verificationStatus === 'Verified'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : c.verificationStatus === 'Rejected'
+                          ? 'bg-red-50 text-red-800 border-red-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}>
+                        {c.verificationStatus || 'Pending Verification'}
+                      </span>
                     </td>
                     <td className="py-3.5 px-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={(e) => handleFoundAndRemove(e, c.caseId, c.name)}
+                          className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors"
+                          title="Person Found — Remove Profile & Personal Data"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                        </button>
                         <button
                           onClick={() => navigate(`/cases/${c.caseId}`)}
                           className="p-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-indigo-700 transition-colors"

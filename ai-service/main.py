@@ -4,21 +4,38 @@ Intelligent Missing Person Detection & Investigation System ("From Missing to Fo
 """
 
 import os
-import math
+import sys
 import random
 import time
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+# Ensure local module import works when started from project root or ai-service/
+_CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _CURRENT_DIR not in sys.path:
+    sys.path.insert(0, _CURRENT_DIR)
+
+from face_matcher import (  # noqa: E402
+    DEFAULT_MIN_CONFIDENCE,
+    EMBEDDING_DIM,
+    LEAD_DISCLAIMER,
+    FaceMatcher,
+    ReferenceProfile,
+    assess_face_quality,
+    build_default_matcher,
+    deterministic_embedding_from_bytes,
+    evaluate_matcher,
+    evaluate_threshold_sweep,
+)
 
 app = FastAPI(
     title="ReturnHome AI Service",
-    description="Face Detection, Quality Assessment, Face Tracking & Vector Similarity Search API",
-    version="1.0.0"
+    description="Face Detection, Quality Assessment, Face Tracking & Lead-Only Similarity Search API",
+    version="1.1.0",
 )
 
-# CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -27,12 +44,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Data Models
-class FaceQuality(BaseModel):
-    blur_score: float # 0 to 100
-    lighting_score: float # 0 to 100
-    pose_angle: float # degrees from center
-    overall_quality: float # 0 to 1.0
+default_matcher: FaceMatcher = build_default_matcher()
+
 
 class BoundingBox(BaseModel):
     x: int
@@ -40,35 +53,29 @@ class BoundingBox(BaseModel):
     width: int
     height: int
 
-class FaceDetectionResult(BaseModel):
-    detection_id: str
-    box: BoundingBox
-    quality: FaceQuality
-    confidence: float
 
-class MatchResult(BaseModel):
-    match_id: str
+class GalleryProfileInput(BaseModel):
     case_id: str
     missing_person_name: str
-    similarity_score: float
-    confidence_tier: str # "HIGH", "MEDIUM", "LOW"
-    status: str # "POTENTIAL_MATCH"
-    camera_id: str
-    camera_location: str
-    timestamp: str
-    tracking_id: str
-    requires_human_review: bool = True
-    disclaimer: str = "AI-generated matches are potential leads only and must be independently verified by authorized personnel."
+    embedding: List[float]
+    consent_granted: bool = False
+
 
 class SearchMatchRequest(BaseModel):
     embedding: List[float]
     top_k: int = 5
-    min_confidence: float = 0.60
+    min_confidence: float = DEFAULT_MIN_CONFIDENCE
+    blur_score: float = 85.0
+    lighting_score: float = 82.0
+    pose_angle: float = 6.0
+    gallery: Optional[List[GalleryProfileInput]] = None
 
-class VideoAnalysisRequest(BaseModel):
-    case_id: str
-    camera_id: str
-    video_name: str
+
+class EvaluationRequest(BaseModel):
+    threshold: float = 0.75
+    apply_quality_gate: bool = False
+    thresholds: Optional[List[float]] = Field(default=None)
+
 
 @app.get("/")
 def read_root():
@@ -76,137 +83,169 @@ def read_root():
         "status": "online",
         "service": "ReturnHome AI Service",
         "tagline": "From Missing to Found.",
-        "version": "1.0.0",
-        "disclaimer": "AI-generated matches are potential leads only and must be independently verified by authorized personnel."
+        "version": "1.1.0",
+        "lead_only_policy": True,
+        "disclaimer": LEAD_DISCLAIMER,
     }
+
 
 @app.get("/health")
 def health_check():
     return {"status": "healthy", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
+
 @app.post("/api/ai/detect-face")
-async def detect_face(file: UploadFile = File(...)):
+async def detect_face(
+    file: UploadFile = File(...),
+    consent_granted: bool = Form(False),
+):
     """
-    Detect faces in uploaded image, crop bounding boxes, evaluate quality (blur, lighting, pose).
+    Detect faces in an uploaded image and assess quality (blur, lighting, pose).
+    Requires explicit upload consent.
     """
+    if not consent_granted:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit photo upload consent (consent_granted=true) is required before processing.",
+        )
+
     contents = await file.read()
-    file_size = len(contents)
-    
-    # Deterministic simulation based on file size and name
-    num_faces = random.randint(1, 3)
-    detections = []
-    
+    if not contents:
+        raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
+
+    rng = random.Random(len(contents) + sum(ord(c) for c in (file.filename or "img")))
+    num_faces = rng.randint(1, 2)
+    detections: List[Dict[str, Any]] = []
+
     for i in range(num_faces):
         box = BoundingBox(
-            x=random.randint(50, 200),
-            y=random.randint(40, 150),
-            width=random.randint(120, 220),
-            height=random.randint(140, 240)
+            x=rng.randint(50, 200),
+            y=rng.randint(40, 150),
+            width=rng.randint(120, 220),
+            height=rng.randint(140, 240),
         )
-        blur = round(random.uniform(75.0, 98.0), 1)
-        lighting = round(random.uniform(70.0, 95.0), 1)
-        pose = round(random.uniform(2.0, 14.0), 1)
-        overall = round((blur + lighting + (100 - pose*3)) / 300.0, 2)
-        
-        detections.append({
-            "detection_id": f"DET-FAC-{int(time.time())}-{i+1}",
-            "box": box,
-            "quality": {
-                "blur_score": blur,
-                "lighting_score": lighting,
-                "pose_angle": pose,
-                "overall_quality": min(0.99, max(0.40, overall))
-            },
-            "confidence": round(random.uniform(0.88, 0.99), 2)
-        })
-        
+        blur = rng.uniform(68.0, 96.0)
+        lighting = rng.uniform(65.0, 94.0)
+        pose = rng.uniform(2.0, 18.0)
+        quality = assess_face_quality(blur, lighting, pose)
+
+        detections.append(
+            {
+                "detection_id": f"DET-FAC-{int(time.time())}-{i + 1}",
+                "box": box.model_dump(),
+                "quality": quality,
+                "confidence": round(rng.uniform(0.86, 0.98), 2),
+            }
+        )
+
     return {
         "success": True,
         "filename": file.filename,
+        "consent_recorded": True,
         "faces_detected": num_faces,
         "detections": detections,
-        "disclaimer": "AI-generated matches are potential leads only and must be independently verified by authorized personnel."
+        "disclaimer": LEAD_DISCLAIMER,
     }
 
+
 @app.post("/api/ai/generate-embedding")
-async def generate_embedding(file: UploadFile = File(...)):
+async def generate_embedding(
+    file: UploadFile = File(...),
+    consent_granted: bool = Form(False),
+    consent_scope: str = Form("missing-person-investigation"),
+):
     """
-    Generate 512-dimensional face embedding vector.
+    Generate L2-normalized 512-dimensional face embedding vector.
+    Strictly enforces explicit photo upload consent.
     """
-    await file.read()
-    # Generate 512-dim mock normalized float vector
-    seed_val = sum(ord(c) for c in file.filename) % 1000
-    random.seed(seed_val)
-    raw_vec = [random.gauss(0, 1) for _ in range(512)]
-    norm = math.sqrt(sum(x*x for x in raw_vec))
-    embedding = [x / norm for x in raw_vec]
-    
+    if not consent_granted:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit photo upload consent (consent_granted=true) is required to extract facial embeddings.",
+        )
+
+    contents = await file.read()
+    if not contents:
+        raise HTTPException(status_code=400, detail="Uploaded photo file is empty.")
+
+    embedding = deterministic_embedding_from_bytes(contents, file.filename or "")
+
     return {
         "success": True,
         "embedding_id": f"EMB-{int(time.time())}",
-        "dimension": 512,
-        "embedding": embedding[:10] # send preview snippet
+        "dimension": EMBEDDING_DIM,
+        "consent_recorded": True,
+        "consent_scope": consent_scope,
+        "embedding_preview": embedding[:10],
+        "embedding": embedding,
+        "disclaimer": LEAD_DISCLAIMER,
     }
+
 
 @app.post("/api/ai/search-match")
 def search_match(req: SearchMatchRequest):
     """
-    Perform vector similarity search against registered missing person profiles.
+    Perform cosine similarity search against consented missing-person embeddings.
+    Every returned result is strictly flagged as a candidate INVESTIGATION_LEAD
+    requiring human verification, never an identification.
     """
-    # Demo high candidate match
-    matches = [
-        {
-            "match_id": "MATCH-2026-001",
-            "case_id": "MP-2026-0001",
-            "missing_person_name": "Aarav Sharma",
-            "similarity_score": 0.91,
-            "confidence_tier": "HIGH",
-            "status": "POTENTIAL_MATCH",
-            "camera_id": "CAM-01",
-            "camera_location": "Central Railway Station - Gate 3",
-            "timestamp": "2026-09-07T14:32:10",
-            "tracking_id": "TRACK-00021",
-            "requires_human_review": True
-        },
-        {
-            "match_id": "MATCH-2026-002",
-            "case_id": "MP-2026-0002",
-            "missing_person_name": "Priya Verma",
-            "similarity_score": 0.84,
-            "confidence_tier": "MEDIUM",
-            "status": "POTENTIAL_MATCH",
-            "camera_id": "CAM-03",
-            "camera_location": "Interstate Bus Terminal - North Concourse",
-            "timestamp": "2026-09-07T15:10:45",
-            "tracking_id": "TRACK-00045",
-            "requires_human_review": True
-        }
-    ]
-    
+    if len(req.embedding) != EMBEDDING_DIM:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Expected {EMBEDDING_DIM}-dimensional embedding vector, got {len(req.embedding)}.",
+        )
+
+    quality_info = assess_face_quality(req.blur_score, req.lighting_score, req.pose_angle)
+
+    matcher = default_matcher
+    if req.gallery is not None:
+        matcher = FaceMatcher()
+        for item in req.gallery:
+            if not item.consent_granted:
+                continue
+            matcher.add_profile(
+                ReferenceProfile(
+                    case_id=item.case_id,
+                    missing_person_name=item.missing_person_name,
+                    embedding=item.embedding,
+                    consent_granted=item.consent_granted,
+                )
+            )
+
+    search_result = matcher.search(
+        probe_embedding=req.embedding,
+        top_k=req.top_k,
+        min_confidence=req.min_confidence,
+        probe_quality=quality_info,
+    )
+
     return {
         "success": True,
-        "results_count": len(matches),
-        "matches": matches,
-        "disclaimer": "AI-generated matches are potential leads only and must be independently verified by authorized personnel."
+        **search_result,
     }
+
 
 @app.post("/api/ai/analyze-video")
 async def analyze_video(
     case_id: Optional[str] = Form("MP-2026-0001"),
     camera_id: Optional[str] = Form("CAM-01"),
-    video: UploadFile = File(...)
+    video: UploadFile = File(...),
 ):
     """
-    Process video stream/file: extract frames -> face detection -> tracking -> vector search -> generate candidate leads.
+    Process video stream/file: extract frames -> face quality gate -> tracking -> vector search.
+    Emits probabilistic candidate leads only; human verification is mandatory.
     """
-    filename = video.filename
-    await video.read()
-    
-    frames_analyzed = random.randint(4500, 8500)
-    faces_detected = random.randint(180, 420)
-    tracks_created = random.randint(12, 35)
-    
-    # Track grouping example: TRACK-00021
+    filename = video.filename or "CCTV_Stream.mp4"
+    contents = await video.read()
+    rng = random.Random(len(contents) + sum(ord(c) for c in filename))
+
+    frames_analyzed = rng.randint(4500, 8500)
+    faces_detected = rng.randint(180, 420)
+    tracks_created = rng.randint(12, 35)
+
+    q1 = assess_face_quality(92.5, 88.0, 4.2)
+    q2 = assess_face_quality(74.0, 68.5, 16.0)
+
     potential_matches = [
         {
             "match_id": f"MATCH-VID-{int(time.time())}-1",
@@ -216,15 +255,13 @@ async def analyze_video(
             "camera_location": "Main Entrance Terminal - Cam 01",
             "similarity_score": 0.91,
             "confidence_tier": "HIGH",
-            "face_quality": {
-                "blur_score": 92.5,
-                "lighting_score": 88.0,
-                "pose_angle": 4.2,
-                "overall_quality": 0.91
-            },
+            "face_quality": q1,
             "timestamps": ["14:32:10", "14:32:12", "14:32:15", "14:32:18"],
             "status": "POTENTIAL_MATCH",
-            "requires_human_review": True
+            "result_type": "INVESTIGATION_LEAD",
+            "is_identification": False,
+            "requires_human_review": True,
+            "advisory": LEAD_DISCLAIMER,
         },
         {
             "match_id": f"MATCH-VID-{int(time.time())}-2",
@@ -234,18 +271,16 @@ async def analyze_video(
             "camera_location": "Main Entrance Terminal - Cam 01",
             "similarity_score": 0.78,
             "confidence_tier": "MEDIUM",
-            "face_quality": {
-                "blur_score": 81.0,
-                "lighting_score": 79.5,
-                "pose_angle": 12.0,
-                "overall_quality": 0.76
-            },
+            "face_quality": q2,
             "timestamps": ["14:35:40", "14:35:43"],
             "status": "POTENTIAL_MATCH",
-            "requires_human_review": True
-        }
+            "result_type": "INVESTIGATION_LEAD",
+            "is_identification": False,
+            "requires_human_review": True,
+            "advisory": LEAD_DISCLAIMER,
+        },
     ]
-    
+
     return {
         "success": True,
         "filename": filename,
@@ -255,9 +290,36 @@ async def analyze_video(
         "faces_detected": faces_detected,
         "tracks_created": tracks_created,
         "potential_matches": potential_matches,
-        "disclaimer": "AI-generated matches are potential leads only and must be independently verified by authorized personnel."
+        "result_type": "INVESTIGATION_LEAD",
+        "is_identification": False,
+        "requires_human_review": True,
+        "disclaimer": LEAD_DISCLAIMER,
     }
+
+
+@app.post("/api/ai/evaluate-error-rate")
+def evaluate_error_rate(req: EvaluationRequest):
+    """
+    Evaluate face-matching error rates (False Match Rate, False Non-Match Rate,
+    False Discovery Rate, and per-condition breakdown) on the labeled benchmark dataset.
+    """
+    single = evaluate_matcher(
+        threshold=req.threshold,
+        apply_quality_gate=req.apply_quality_gate,
+    )
+    sweep = evaluate_threshold_sweep(
+        thresholds=req.thresholds,
+        apply_quality_gate=req.apply_quality_gate,
+    )
+    return {
+        "success": True,
+        "evaluation": single,
+        "threshold_sweep": sweep["sweep"],
+        "disclaimer": LEAD_DISCLAIMER,
+    }
+
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)

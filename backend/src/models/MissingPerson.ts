@@ -1,5 +1,13 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+export interface IPhotoConsent {
+  granted: boolean;
+  consentedByRole: string;
+  consentedAt: string;
+  purpose: string;
+  version: string;
+}
+
 export interface IMissingPerson extends Document {
   caseId: string;
   name: string;
@@ -20,6 +28,7 @@ export interface IMissingPerson extends Document {
   status: 'Active' | 'Under Investigation' | 'Potential Match' | 'Found' | 'Closed';
   priority: 'Low' | 'Medium' | 'High' | 'Critical';
   photos: string[];
+  photoConsent?: IPhotoConsent;
   contactAuthority: string;
   contactNumber: string;
   createdBy: string;
@@ -52,6 +61,13 @@ const MissingPersonSchema: Schema = new Schema(
     },
     priority: { type: String, enum: ['Low', 'Medium', 'High', 'Critical'], default: 'High' },
     photos: [{ type: String }],
+    photoConsent: {
+      granted: { type: Boolean, default: false },
+      consentedByRole: { type: String, default: 'Legal Guardian / Next of Kin' },
+      consentedAt: { type: String },
+      purpose: { type: String, default: 'Missing-person facial feature search (human-reviewed leads only)' },
+      version: { type: String, default: '2026.1' }
+    },
     contactAuthority: { type: String, default: 'Delhi Police - Special Missing Unit' },
     contactNumber: { type: String, default: '+91-11-23410000' },
     createdBy: { type: String, default: 'Investigator Officer' }

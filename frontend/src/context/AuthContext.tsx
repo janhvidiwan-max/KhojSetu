@@ -22,6 +22,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(() => {
     try {
+      if (typeof window === 'undefined') return null;
       const savedUser = localStorage.getItem('returnhome_user');
       if (savedUser) return JSON.parse(savedUser);
     } catch {
@@ -31,7 +32,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [token, setToken] = useState<string | null>(() => {
-    return localStorage.getItem('returnhome_token') || null;
+    try {
+      if (typeof window === 'undefined') return null;
+      return localStorage.getItem('returnhome_token') || null;
+    } catch {
+      return null;
+    }
   });
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -91,13 +97,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const assignedRole = selectedRole || (email.includes('admin') ? 'Admin' : email.includes('citizen') ? 'Viewer' : 'Investigator');
+    const isSeededApprovedStaff =
+      assignedRole !== 'Viewer' &&
+      assignedRole !== 'Public' &&
+      (email.toLowerCase().endsWith('@returnhome.gov.in') || email.toLowerCase().includes('investigator@'));
+
     const newUser: User = {
       id: `usr-${Date.now()}`,
       name: email.split('@')[0].replace('.', ' ').toUpperCase(),
       email: email.toLowerCase(),
       role: assignedRole,
-      organization: assignedRole === 'Admin' ? 'Delhi Police Command Center' : assignedRole === 'Viewer' ? 'Public Citizen Reporter' : 'ReturnHome Special Unit',
-      status: 'Active',
+      organization: assignedRole === 'Admin' ? 'ReturnHome Command Center' : assignedRole === 'Viewer' ? 'Public Citizen Reporter' : 'ReturnHome Field Unit',
+      status: isSeededApprovedStaff ? 'Active' : 'Pending Approval',
+      approvalStatus: isSeededApprovedStaff ? 'Approved' : 'Pending',
       createdAt: new Date().toISOString()
     };
     setUser(newUser);
@@ -120,17 +132,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw new Error('Password must be at least 6 characters long.');
     }
 
+    try {
+      const apiRes = await apiService.register(userData);
+      if (apiRes?.user && apiRes?.token) {
+        setUser(apiRes.user);
+        setActiveRole(apiRes.user.role);
+        setToken(apiRes.token);
+        localStorage.setItem('returnhome_token', apiRes.token);
+        localStorage.setItem('returnhome_user', JSON.stringify(apiRes.user));
+        setIsLoading(false);
+        return true;
+      }
+    } catch {
+      // Fallback local registration queue
+    }
+
     const newUser: User = {
       id: `usr-${Date.now()}`,
       name: userData.name,
       email: userData.email.toLowerCase(),
       role: userData.role || 'Investigator',
       organization: userData.organization || 'ReturnHome Investigation Division',
-      status: 'Active',
+      status: 'Pending Approval',
+      approvalStatus: 'Pending',
       createdAt: new Date().toISOString()
     };
 
-    // Store in local users DB
     try {
       const stored = localStorage.getItem('returnhome_users');
       const usersList = stored ? JSON.parse(stored) : [];
@@ -142,8 +169,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setUser(newUser);
     setActiveRole(newUser.role);
-    setToken(`returnhome-jwt-reg-${Date.now()}`);
-    localStorage.setItem('returnhome_token', `returnhome-jwt-reg-${Date.now()}`);
+    const localToken = `returnhome-jwt-reg-${Date.now()}`;
+    setToken(localToken);
+    localStorage.setItem('returnhome_token', localToken);
     localStorage.setItem('returnhome_user', JSON.stringify(newUser));
     setIsLoading(false);
     return true;
@@ -155,8 +183,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       name: googleUser.name,
       email: googleUser.email,
       role: 'Investigator',
-      organization: 'Verified Google OAuth User',
-      status: 'Active',
+      organization: 'Google OAuth Sign-In (Pending Approval)',
+      status: 'Pending Approval',
+      approvalStatus: 'Pending',
       createdAt: new Date().toISOString()
     };
     setUser(newUser);
@@ -174,12 +203,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchRole = (role: UserRole) => {
-    setActiveRole(role);
-    if (user) {
-      const updatedUser = { ...user, role };
-      setUser(updatedUser);
-      localStorage.setItem('returnhome_user', JSON.stringify(updatedUser));
+    if (!user || user.approvalStatus === 'Pending' || user.approvalStatus === 'Revoked') {
+      return;
     }
+    if (user.role !== 'Admin' && role === 'Admin') {
+      return;
+    }
+    setActiveRole(role);
+    const updatedUser = { ...user, role };
+    setUser(updatedUser);
+    localStorage.setItem('returnhome_user', JSON.stringify(updatedUser));
   };
 
   return (

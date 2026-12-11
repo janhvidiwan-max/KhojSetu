@@ -6,10 +6,14 @@ import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import BrandDisclaimer from '../components/branding/BrandDisclaimer';
 import LogoMark from '../components/branding/LogoMark';
+import PhotoConsentBox from '../components/cases/PhotoConsentBox';
 import { apiService } from '../services/api';
+import { compressImageFile } from '../utils/imageCompress';
+import { useUI } from '../context/UIContext';
 
 export const RegisterMissingPersonPage: React.FC = () => {
   const navigate = useNavigate();
+  const { isLowDataConnection } = useUI();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState({
@@ -33,29 +37,45 @@ export const RegisterMissingPersonPage: React.FC = () => {
     caseOfficer: 'Inspector Vikram Singh'
   });
 
-  const [photos, setPhotos] = useState<string[]>([
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80'
-  ]);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [photoConsentGranted, setPhotoConsentGranted] = useState(false);
+  const [consentedByRole, setConsentedByRole] = useState('Legal Guardian / Parent / Next of Kin');
+  const [consentError, setConsentError] = useState<string | null>(null);
   const [photoUrlInput, setPhotoUrlInput] = useState('');
   const [activeTab, setActiveTab] = useState<'upload' | 'url'>('upload');
   const [loading, setLoading] = useState(false);
 
-  // Handle local file uploads (FileReader -> Base64 data URL)
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const requireConsent = (): boolean => {
+    if (!photoConsentGranted) {
+      setConsentError('Please confirm photo upload consent above before adding or uploading photographs.');
+      return false;
+    }
+    setConsentError(null);
+    return true;
+  };
+
+  // Handle local file uploads (resized & compressed for low-bandwidth mobile upload)
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!requireConsent()) {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    Array.from(files).forEach((file) => {
+    const quality = isLowDataConnection ? 0.65 : 0.76;
+    const maxDim = isLowDataConnection ? 560 : 720;
+
+    for (const file of Array.from(files)) {
       if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          if (event.target?.result) {
-            setPhotos((prev) => [...prev, event.target!.result as string]);
-          }
-        };
-        reader.readAsDataURL(file);
+        try {
+          const compressed = await compressImageFile(file, maxDim, quality);
+          setPhotos((prev) => [...prev, compressed]);
+        } catch {
+          // Skip malformed images
+        }
       }
-    });
+    }
 
     // Reset input
     if (fileInputRef.current) {
@@ -64,6 +84,7 @@ export const RegisterMissingPersonPage: React.FC = () => {
   };
 
   const handleAddPhotoUrl = () => {
+    if (!requireConsent()) return;
     if (photoUrlInput.trim()) {
       setPhotos([...photos, photoUrlInput.trim()]);
       setPhotoUrlInput('');
@@ -81,6 +102,7 @@ export const RegisterMissingPersonPage: React.FC = () => {
   ];
 
   const handleAddSamplePhoto = (url: string) => {
+    if (!requireConsent()) return;
     if (!photos.includes(url)) {
       setPhotos([...photos, url]);
     }
@@ -89,7 +111,10 @@ export const RegisterMissingPersonPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (photos.length === 0) {
-      alert('Please upload or provide at least one reference photo.');
+      alert('Please confirm consent and upload or provide at least one reference photo.');
+      return;
+    }
+    if (!requireConsent()) {
       return;
     }
     setLoading(true);
@@ -100,7 +125,14 @@ export const RegisterMissingPersonPage: React.FC = () => {
         age: Number(formData.age),
         gender: formData.gender as any,
         priority: formData.priority as any,
-        photos
+        photos,
+        photoConsent: {
+          granted: true,
+          consentedByRole,
+          consentedAt: new Date().toISOString(),
+          purpose: 'Missing-person facial feature search (human-reviewed leads only)',
+          version: '2026.1'
+        }
       });
       setLoading(false);
       navigate(`/cases/${res.case.caseId}`);
@@ -346,6 +378,23 @@ export const RegisterMissingPersonPage: React.FC = () => {
                 </div>
               </div>
 
+              <PhotoConsentBox
+                consentGranted={photoConsentGranted}
+                onConsentChange={(val) => {
+                  setPhotoConsentGranted(val);
+                  if (val) setConsentError(null);
+                }}
+                consentedByRole={consentedByRole}
+                onRoleChange={setConsentedByRole}
+                theme="light"
+              />
+
+              {consentError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                  {consentError}
+                </div>
+              )}
+
               {/* Method A: Local File Upload Box */}
               {activeTab === 'upload' && (
                 <div className="space-y-3">
@@ -354,6 +403,7 @@ export const RegisterMissingPersonPage: React.FC = () => {
                     ref={fileInputRef}
                     accept="image/*"
                     multiple
+                    disabled={!photoConsentGranted}
                     onChange={handleFileUpload}
                     className="hidden"
                     id="photo-file-upload"
@@ -361,7 +411,17 @@ export const RegisterMissingPersonPage: React.FC = () => {
                   
                   <label
                     htmlFor="photo-file-upload"
-                    className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl bg-slate-50/80 hover:bg-indigo-50/30 cursor-pointer transition-all text-center group"
+                    onClick={(e) => {
+                      if (!photoConsentGranted) {
+                        e.preventDefault();
+                        requireConsent();
+                      }
+                    }}
+                    className={`flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-2xl transition-all text-center group ${
+                      photoConsentGranted
+                        ? 'border-slate-300 hover:border-indigo-500 bg-slate-50/80 hover:bg-indigo-50/30 cursor-pointer'
+                        : 'border-slate-200 bg-slate-100/80 opacity-65 cursor-not-allowed'
+                    }`}
                   >
                     <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 group-hover:border-indigo-300 flex items-center justify-center shadow-sm mb-2">
                       <Upload className="w-6 h-6 text-indigo-600 group-hover:scale-110 transition-transform" />
@@ -370,7 +430,7 @@ export const RegisterMissingPersonPage: React.FC = () => {
                       Click to choose reference photo files from your computer
                     </span>
                     <span className="text-[11px] text-slate-500 mt-0.5">
-                      Supports JPG, PNG, WEBP (Multiple photos allowed)
+                      Supports JPG, PNG, WEBP — automatically optimized for slow mobile networks
                     </span>
                   </label>
 
@@ -424,7 +484,7 @@ export const RegisterMissingPersonPage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {photos.map((url, idx) => (
                     <div key={idx} className="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shadow-sm">
-                      <img src={url} alt={`Preview ${idx}`} className="w-full h-32 object-cover" />
+                      <img src={url} alt={`Preview ${idx}`} loading="lazy" decoding="async" className="w-full h-32 object-cover" />
                       <button
                         type="button"
                         onClick={() => handleRemovePhoto(idx)}

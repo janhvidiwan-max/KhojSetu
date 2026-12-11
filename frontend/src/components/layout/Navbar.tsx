@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Bell, Shield, LogOut, ChevronDown, CheckCircle2 } from 'lucide-react';
+import { Search, Bell, Shield, LogOut, ChevronDown, CheckCircle2, Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useUI } from '../../context/UIContext';
+import LanguageSwitcher from '../common/LanguageSwitcher';
 import { UserRole } from '../../types';
 
 export const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const { user, activeRole, switchRole, logout } = useAuth();
+  const { toggleSidebar } = useUI();
   const [showRoleMenu, setShowRoleMenu] = useState(false);
   const [showAlertsMenu, setShowAlertsMenu] = useState(false);
 
@@ -18,26 +21,37 @@ export const Navbar: React.FC = () => {
   const roles: UserRole[] = ['Admin', 'Investigator', 'Analyst', 'Viewer'];
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-20 shadow-sm transition-colors">
-      {/* Left: Quick Search */}
-      <div className="flex items-center gap-4 flex-1 max-w-md">
-        <div className="relative w-full">
+    <header className="h-16 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-20 shadow-sm transition-colors">
+      {/* Left: Mobile Drawer Button + Quick Search */}
+      <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0 max-w-md">
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          className="p-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 lg:hidden shrink-0"
+          aria-label="Open navigation menu"
+        >
+          <Menu className="w-4 h-4" />
+        </button>
+
+        <div className="relative w-full min-w-0">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by case ID, person name, camera, or location..."
-            className="w-full bg-slate-100 border border-slate-200 text-slate-800 text-xs rounded-xl pl-9 pr-4 py-2 focus:outline-none focus:border-cyan-500 focus:bg-white focus:ring-1 focus:ring-cyan-500 transition-all placeholder:text-slate-400"
+            placeholder="Search case ID, name, location..."
+            className="w-full bg-slate-100 border border-slate-200 text-slate-800 text-xs rounded-xl pl-9 pr-3 py-2 focus:outline-none focus:border-cyan-500 focus:bg-white focus:ring-1 focus:ring-cyan-500 transition-all placeholder:text-slate-400"
           />
         </div>
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <LanguageSwitcher theme="light" />
+
         {/* Role Switcher Pill */}
-        <div className="relative">
+        <div className="relative hidden sm:block">
           <button
             onClick={() => setShowRoleMenu(!showRoleMenu)}
-            className="flex items-center gap-2 bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold px-3.5 py-1.5 rounded-xl hover:bg-slate-200/70 transition-all"
+            className="flex items-center gap-2 bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold px-3 py-1.5 rounded-xl hover:bg-slate-200/70 transition-all"
           >
             <Shield className="w-3.5 h-3.5 text-indigo-600" />
             <span>Role: <strong className="text-indigo-900 font-extrabold">{activeRole}</strong></span>

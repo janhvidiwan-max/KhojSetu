@@ -1,22 +1,34 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { memoryStore } from '../store/memoryStore';
+import { AuthRequest } from '../middleware/authMiddleware';
+import { isApprovedStaff, redactCaseForCaller } from '../utils/privacy';
 
-export const getDashboardStats = async (req: Request, res: Response) => {
+export const getDashboardStats = async (req: AuthRequest, res: Response) => {
   try {
+    if (!isApprovedStaff(req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Dashboard records are restricted to approved ReturnHome personnel.'
+      });
+    }
+
     const totalCases = memoryStore.cases.length;
     const activeCases = memoryStore.cases.filter(c => c.status === 'Active' || c.status === 'Under Investigation').length;
     const potentialMatches = memoryStore.matches.filter(m => m.status === 'Pending Review').length;
     const verifiedMatches = memoryStore.matches.filter(m => m.status === 'Accepted Lead' || m.status === 'Verified').length;
-    const resolvedCases = memoryStore.cases.filter(c => c.status === 'Found' || c.status === 'Closed').length;
+    const resolvedCases =
+      memoryStore.cases.filter(c => c.status === 'Found' || c.status === 'Closed').length +
+      (memoryStore.removedProfiles?.length || 0);
 
-    // Recent cases
-    const recentCases = memoryStore.cases.slice(0, 5);
+    // Recent cases (redacted for unauthorized assignees)
+    const recentCases = memoryStore.cases
+      .slice(0, 5)
+      .map((c) => redactCaseForCaller(c, req.user));
     // Recent potential matches
     const recentMatches = memoryStore.matches.slice(0, 5);
     // Recent activity stream
     const recentTimeline = memoryStore.timeline.slice(0, 6);
 
-    // Chart aggregations
     const casesByStatus = [
       { name: 'Active', value: memoryStore.cases.filter(c => c.status === 'Active').length },
       { name: 'Under Investigation', value: memoryStore.cases.filter(c => c.status === 'Under Investigation').length },

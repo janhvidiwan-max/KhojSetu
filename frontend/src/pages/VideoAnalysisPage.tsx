@@ -73,16 +73,17 @@ export const VideoAnalysisPage: React.FC = () => {
         }
       } catch (err) {
         console.warn('Using seeded analysis output');
+        const activeCase = casesList.find((c) => c.caseId === selectedCase) || casesList[0];
         setResults([
           {
-            matchId: 'MATCH-2026-001',
-            caseId: selectedCase,
-            missingPersonName: 'Aarav Sharma',
-            missingPersonPhoto: 'https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?auto=format&fit=crop&w=600&q=80',
+            matchId: `MATCH-VID-${Date.now()}`,
+            caseId: activeCase?.caseId || selectedCase,
+            missingPersonName: activeCase?.name || 'Selected Case Subject',
+            missingPersonPhoto: activeCase?.photos?.[0] || 'https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?auto=format&fit=crop&w=600&q=80',
             detectedFrameUrl: 'https://images.unsplash.com/photo-1503944583220-79d8926ad5e2?auto=format&fit=crop&w=600&q=80',
             cameraId: selectedCamera,
             cameraName: 'Railway Station Gate 3 Feed',
-            location: 'New Delhi Railway Station - Gate 3',
+            location: activeCase?.lastSeenLocation || 'New Delhi Railway Station - Gate 3',
             latitude: 28.6431,
             longitude: 77.2197,
             timestamp: new Date().toISOString().replace('Z', ''),
@@ -90,6 +91,9 @@ export const VideoAnalysisPage: React.FC = () => {
             confidenceTier: 'HIGH',
             trackingId: 'TRACK-00021',
             status: 'Pending Review',
+            resultType: 'INVESTIGATION_LEAD',
+            isIdentification: false,
+            requiresHumanReview: true,
             createdAt: new Date().toISOString()
           }
         ]);
@@ -239,18 +243,23 @@ export const VideoAnalysisPage: React.FC = () => {
                 <div key={res.matchId} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <div>
-                      <span className="text-xs font-mono text-indigo-700 font-extrabold bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-md">
-                        {res.matchId}
-                      </span>
-                      <h4 className="text-lg font-black text-slate-900 mt-1">Target Match: {res.missingPersonName}</h4>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono text-indigo-700 font-extrabold bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-md">
+                          {res.matchId}
+                        </span>
+                        <span className="text-[10px] font-bold uppercase text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-md">
+                          Candidate Lead Only • Not Identification
+                        </span>
+                      </div>
+                      <h4 className="text-lg font-black text-slate-900 mt-1">Candidate Lead for Case: {res.missingPersonName}</h4>
                     </div>
 
                     <div className="flex items-center gap-3">
                       <span className="text-xs font-mono font-extrabold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md">
                         Track ID: {res.trackingId}
                       </span>
-                      <span className="text-sm font-black text-emerald-800 font-mono bg-emerald-100 border border-emerald-300 px-3 py-1 rounded-lg">
-                        {Math.round(res.similarityScore * 100)}% Similarity
+                      <span className="text-sm font-black text-amber-900 font-mono bg-amber-100 border border-amber-300 px-3 py-1 rounded-lg">
+                        {Math.round(res.similarityScore * 100)}% Similarity (Lead)
                       </span>
                     </div>
                   </div>

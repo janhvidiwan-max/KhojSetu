@@ -17,8 +17,9 @@ export const analyzeVideo = async (req: AuthRequest, res: Response) => {
     const tracksCreated = Math.floor(Math.random() * 15) + 10;
     const trackingId = `TRACK-000${Math.floor(Math.random() * 80) + 20}`;
 
-    // Create a new candidate match in memory store
+    // Create a new candidate lead in memory store (never an automated identification)
     const matchId = `MATCH-2026-${String(memoryStore.matches.length + 1).padStart(3, '0')}`;
+    const advisory = 'AI-generated matches are probabilistic investigation leads only — never positive identifications. Independent human verification is mandatory.';
     const newMatch = {
       matchId,
       caseId: targetCase.caseId,
@@ -35,7 +36,12 @@ export const analyzeVideo = async (req: AuthRequest, res: Response) => {
       confidenceTier: 'HIGH',
       trackingId,
       status: 'Pending Review',
-      notes: `Automated detection generated during video analysis of ${videoName || 'CCTV_Stream_2026.mp4'}.`,
+      resultType: 'INVESTIGATION_LEAD',
+      isIdentification: false,
+      requiresHumanReview: true,
+      humanAcknowledged: false,
+      advisory,
+      notes: `Automated candidate lead surfaced during video analysis of ${videoName || 'CCTV_Stream_2026.mp4'}. Pending human review.`,
       createdAt: new Date().toISOString()
     };
 
@@ -48,7 +54,7 @@ export const analyzeVideo = async (req: AuthRequest, res: Response) => {
       timestamp: new Date().toISOString(),
       user: req.user?.name || 'ReturnHome AI Service',
       action: 'Video Evidence Analyzed',
-      description: `Ingested video footage from ${camera.name}. Analyzed ${framesAnalyzed} frames, detected ${facesDetected} faces, and generated candidate lead ${matchId} (${trackingId}).`
+      description: `Ingested video footage from ${camera.name}. Analyzed ${framesAnalyzed} frames, detected ${facesDetected} faces, and surfaced candidate lead ${matchId} (${trackingId}) for human verification.`
     });
 
     // Record audit log
@@ -61,7 +67,7 @@ export const analyzeVideo = async (req: AuthRequest, res: Response) => {
       resource: 'Video',
       resourceId: camera.cameraId,
       ipAddress: req.ip || '127.0.0.1',
-      details: `Processed CCTV video for camera ${camera.name}. Generated candidate match ${matchId}.`,
+      details: `Processed CCTV video for camera ${camera.name}. Surfaced candidate lead ${matchId} (human review required).`,
       timestamp: new Date().toISOString()
     });
 
@@ -75,8 +81,11 @@ export const analyzeVideo = async (req: AuthRequest, res: Response) => {
       tracksCreated,
       trackingId,
       potentialMatches: [newMatch],
-      message: 'Video analysis complete. Candidate match generated for investigator verification.',
-      disclaimer: 'AI-generated matches are potential leads only and must be independently verified by authorized personnel.'
+      resultType: 'INVESTIGATION_LEAD',
+      isIdentification: false,
+      requiresHumanReview: true,
+      message: 'Video analysis complete. Candidate lead generated for investigator verification (not an identification).',
+      disclaimer: advisory
     });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message });

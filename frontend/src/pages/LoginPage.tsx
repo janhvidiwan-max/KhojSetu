@@ -3,6 +3,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, ShieldCheck, UserCheck, Users, Globe } from 'lucide-react';
 import Logo from '../components/branding/Logo';
 import BrandDisclaimer from '../components/branding/BrandDisclaimer';
+import UrgentHelpBanner from '../components/trust/UrgentHelpBanner';
+import LanguageSwitcher from '../components/common/LanguageSwitcher';
 import { useAuth } from '../context/AuthContext';
 import { UserRole } from '../types';
 
@@ -69,8 +71,16 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center items-center px-4 py-12">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      <UrgentHelpBanner variant="topbar" />
+      <div className="flex-1 flex flex-col justify-center items-center px-4 py-10">
       <div className="w-full max-w-lg space-y-6">
+        <div className="flex items-center justify-between">
+          <Link to="/" className="text-xs text-slate-400 hover:text-cyan-400 font-semibold">
+            &larr; ReturnHome
+          </Link>
+          <LanguageSwitcher theme="dark" />
+        </div>
         {/* Logo Container */}
         <div className="text-center space-y-3">
           <div className="inline-block">
@@ -211,12 +221,22 @@ export const LoginPage: React.FC = () => {
         {/* Disclaimer */}
         <BrandDisclaimer variant="compact" />
 
-        <div className="text-center text-xs text-slate-400">
-          Need a ReturnHome agency profile?{' '}
-          <Link to="/register" className="text-cyan-400 font-semibold hover:underline">
-            Register new profile
-          </Link>
+        <div className="text-center text-xs text-slate-400 space-y-2">
+          <div>
+            Need a ReturnHome agency profile?{' '}
+            <Link to="/register" className="text-cyan-400 font-semibold hover:underline">
+              Register new profile
+            </Link>
+          </div>
+          <div className="text-[11px] text-slate-500">
+            Independent software platform — not affiliated with police or government.{' '}
+            <Link to="/about" className="text-slate-300 hover:underline">About</Link> •{' '}
+            <Link to="/privacy" className="text-slate-300 hover:underline">Privacy</Link> •{' '}
+            <Link to="/terms" className="text-slate-300 hover:underline">Terms</Link> •{' '}
+            <Link to="/contact" className="text-slate-300 hover:underline">Contact</Link>
+          </div>
         </div>
+      </div>
       </div>
     </div>
   );

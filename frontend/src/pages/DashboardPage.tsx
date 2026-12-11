@@ -19,10 +19,12 @@ import Footer from '../components/layout/Footer';
 import BrandDisclaimer from '../components/branding/BrandDisclaimer';
 import LogoMark from '../components/branding/LogoMark';
 import { apiService } from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 import { MissingPersonCase, CandidateMatch, TimelineEvent, DashboardStats } from '../types';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [stats, setStats] = useState<DashboardStats>({
     totalCases: 34,
     activeCases: 18,
@@ -83,26 +85,26 @@ export const DashboardPage: React.FC = () => {
               <LogoMark size="md" theme="light" />
               <div>
                 <h1 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                  ReturnHome Investigation Command Dashboard
+                  {t('dashboard.title')}
                 </h1>
                 <p className="text-xs text-slate-600">
-                  Intelligent Missing Person Detection & Candidate Match Monitoring • <strong className="text-cyan-700 font-bold">“Reconnecting Loved Ones • From Missing to Found.”</strong>
+                  Intelligent Missing Person Detection & Candidate Match Monitoring • <strong className="text-cyan-700 font-bold">“{t('brand.tagline')}”</strong>
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={() => navigate('/cases/new')}
                 className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 hover:shadow-md text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all"
               >
-                + Register New Case
+                {t('dashboard.registerNew')}
               </button>
               <button
                 onClick={() => navigate('/video-analysis')}
                 className="px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition-all"
               >
-                <Video className="w-4 h-4 text-indigo-600" /> Process CCTV Stream
+                <Video className="w-4 h-4 text-indigo-600" /> {t('dashboard.processVideo')}
               </button>
             </div>
           </div>
@@ -116,7 +118,7 @@ export const DashboardPage: React.FC = () => {
               { title: 'Total Missing Persons', value: stats.totalCases, icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-50 border-indigo-200' },
               { title: 'Active Cases', value: stats.activeCases, icon: AlertTriangle, color: 'text-blue-600', bg: 'bg-blue-50 border-blue-200' },
               { title: 'Potential Matches', value: stats.potentialMatches, icon: GitCompare, color: 'text-amber-600', bg: 'bg-amber-50 border-amber-200', badge: 'Review Needed' },
-              { title: 'Verified Sightings', value: stats.verifiedMatches, icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
+              { title: 'Accepted Leads (Human)', value: stats.verifiedMatches, icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
               { title: 'Cases Resolved', value: stats.resolvedCases, icon: ShieldAlert, color: 'text-teal-600', bg: 'bg-teal-50 border-teal-200' }
             ].map((kpi, idx) => {
               const Icon = kpi.icon;
@@ -182,6 +184,8 @@ export const DashboardPage: React.FC = () => {
                           <img
                             src={c.photos && c.photos.length > 0 ? c.photos[0] : 'https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?auto=format&fit=crop&w=100&q=80'}
                             alt={c.name}
+                            loading="lazy"
+                            decoding="async"
                             className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-300 shadow-sm"
                           />
                           <span className="truncate max-w-[110px] font-semibold text-slate-900">{c.name}</span>
@@ -244,6 +248,8 @@ export const DashboardPage: React.FC = () => {
                         <img
                           src={m.missingPersonPhoto}
                           alt="Reference"
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-20 object-cover rounded-lg border border-slate-300 shadow-sm"
                         />
                         <span className="text-[9px] text-slate-500 font-bold mt-1 block">Reference</span>
@@ -252,6 +258,8 @@ export const DashboardPage: React.FC = () => {
                         <img
                           src={m.detectedFrameUrl}
                           alt="Detected Frame"
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-20 object-cover rounded-lg border border-cyan-400 shadow-sm"
                         />
                         <span className="text-[9px] text-cyan-700 font-bold mt-1 block font-mono">CCTV Frame</span>

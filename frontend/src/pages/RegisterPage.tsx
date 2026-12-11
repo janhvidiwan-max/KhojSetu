@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { User as UserIcon, Mail, Lock, Phone, Building, Shield, ArrowRight } from 'lucide-react';
 import Logo from '../components/branding/Logo';
 import BrandDisclaimer from '../components/branding/BrandDisclaimer';
+import UrgentHelpBanner from '../components/trust/UrgentHelpBanner';
 import { useAuth } from '../context/AuthContext';
 import { UserRole } from '../types';
 
@@ -51,7 +52,9 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center items-center px-4 py-12">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      <UrgentHelpBanner variant="topbar" />
+      <div className="flex-1 flex flex-col justify-center items-center px-4 py-12">
       <div className="w-full max-w-lg space-y-6">
         {/* Logo Header */}
         <div className="text-center space-y-2">
@@ -205,6 +208,7 @@ export const RegisterPage: React.FC = () => {
             Sign In to your terminal
           </Link>
         </div>
+      </div>
       </div>
     </div>
   );

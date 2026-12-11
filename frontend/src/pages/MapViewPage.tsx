@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { MapPin, Navigation, Layers, Globe, Compass, Crosshair, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import Navbar from '../components/layout/Navbar';
@@ -75,7 +76,7 @@ export const MapViewPage: React.FC = () => {
     },
     { 
       id: 4, 
-      name: 'Confirmed Sighting', 
+      name: 'Candidate Lead Sighting (Requires Verification)', 
       type: 'MATCH', 
       camera: 'CAM-02', 
       time: 'Sep 7, 17:20', 

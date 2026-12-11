@@ -1,9 +1,20 @@
 import React, { useState, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Globe, Search, CheckCircle2, FileText, ArrowRight, ShieldCheck, Upload, Link as LinkIcon, X, Sparkles, Camera } from 'lucide-react';
 import Logo from '../components/branding/Logo';
 import Footer from '../components/layout/Footer';
+import PhotoConsentBox from '../components/cases/PhotoConsentBox';
+import AffiliationNotice from '../components/trust/AffiliationNotice';
+import UrgentHelpBanner from '../components/trust/UrgentHelpBanner';
+import LanguageSwitcher from '../components/common/LanguageSwitcher';
+import { useLanguage } from '../context/LanguageContext';
+import { useUI } from '../context/UIContext';
+import { compressImageFile } from '../utils/imageCompress';
+import { apiService } from '../services/api';
 
 export const PublicReportPage: React.FC = () => {
+  const { t } = useLanguage();
+  const { isLowDataConnection } = useUI();
   const [activeTab, setActiveTab] = useState<'submit' | 'track'>('submit');
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -14,31 +25,51 @@ export const PublicReportPage: React.FC = () => {
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Reference Photo State
+  // Reference Photo & Consent State
   const [photos, setPhotos] = useState<string[]>([]);
+  const [photoConsentGranted, setPhotoConsentGranted] = useState(false);
+  const [consentedByRole, setConsentedByRole] = useState('Legal Guardian / Parent / Next of Kin');
+  const [consentError, setConsentError] = useState<string | null>(null);
   const [photoUrlInput, setPhotoUrlInput] = useState('');
   const [photoTab, setPhotoTab] = useState<'upload' | 'url'>('upload');
 
   // Track Form
   const [trackCode, setTrackCode] = useState('');
   const [trackedStatus, setTrackedStatus] = useState<any | null>(null);
+  const [trackError, setTrackError] = useState<string | null>(null);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const requireConsent = (): boolean => {
+    if (!photoConsentGranted) {
+      setConsentError('Please confirm photo upload consent before uploading or attaching photographs.');
+      return false;
+    }
+    setConsentError(null);
+    return true;
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!requireConsent()) {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    Array.from(files).forEach((file) => {
+    const quality = isLowDataConnection ? 0.65 : 0.76;
+    const maxDim = isLowDataConnection ? 560 : 720;
+
+    for (const file of Array.from(files)) {
       if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          if (event.target?.result) {
-            setPhotos((prev) => [...prev, event.target!.result as string]);
-          }
-        };
-        reader.readAsDataURL(file);
+        try {
+          const compressed = await compressImageFile(file, maxDim, quality);
+          setPhotos((prev) => [...prev, compressed]);
+        } catch {
+          // Ignore malformed images
+        }
       }
-    });
+    }
 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -46,6 +77,7 @@ export const PublicReportPage: React.FC = () => {
   };
 
   const handleAddPhotoUrl = () => {
+    if (!requireConsent()) return;
     if (photoUrlInput.trim()) {
       setPhotos((prev) => [...prev, photoUrlInput.trim()]);
       setPhotoUrlInput('');
@@ -62,55 +94,91 @@ export const PublicReportPage: React.FC = () => {
   ];
 
   const handleAddSamplePhoto = (url: string) => {
+    if (!requireConsent()) return;
     if (!photos.includes(url)) {
       setPhotos((prev) => [...prev, url]);
     }
   };
 
-  const handleSubmitReport = (e: React.FormEvent) => {
+  const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
-    const code = `PUB-REF-${Math.floor(1000 + Math.random() * 9000)}`;
-    setSubmittedCode(code);
+    setSubmitError(null);
+    if (photos.length > 0 && !requireConsent()) {
+      return;
+    }
+    try {
+      const res = await apiService.submitPublicReport({
+        personName,
+        age,
+        lastLocation,
+        contactName,
+        contactPhone,
+        photos,
+        photoConsent:
+          photos.length > 0
+            ? {
+                granted: true,
+                consentedByRole,
+                consentedAt: new Date().toISOString(),
+                purpose: 'Public missing-person intake & human-reviewed lead search',
+                version: '2026.1'
+              }
+            : undefined
+      });
+      setSubmittedCode(res.trackingCode);
+    } catch (err: any) {
+      setSubmitError(err.message || 'Unable to submit report.');
+    }
   };
 
-  const handleTrackReport = (e: React.FormEvent) => {
+  const handleTrackReport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (trackCode.trim()) {
-      setTrackedStatus({
-        code: trackCode.toUpperCase(),
-        name: 'Aarav Sharma',
-        status: 'RECEIVED & UNDER REVIEW',
-        assignedAgency: 'Delhi Police Missing Persons Bureau',
-        lastUpdated: '2026-09-07 14:00'
-      });
+    setTrackError(null);
+    setTrackedStatus(null);
+    if (!trackCode.trim()) return;
+    const found = await apiService.trackPublicReport(trackCode);
+    if (found) {
+      setTrackedStatus(found);
+    } else {
+      setTrackError('No submitted report or closed reference found for that code.');
     }
   };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+      <UrgentHelpBanner variant="topbar" />
+
       {/* Top Header */}
-      <header className="border-b border-slate-800 bg-slate-950 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <header className="border-b border-slate-800 bg-slate-950 px-4 sm:px-6 py-4">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <Logo variant="full" theme="dark" size="lg" showTagline={true} />
           
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>Public Citizens Portal (Encrypted Submission Channel)</span>
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-slate-400">
+            <LanguageSwitcher theme="dark" />
+            <Link to="/about" className="hover:text-cyan-400 font-semibold hidden sm:inline">{t('nav.aboutTrust')}</Link>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <span>{t('nav.publicPortal')}</span>
+            </div>
           </div>
         </div>
       </header>
 
       {/* Main Container */}
-      <main className="flex-1 max-w-4xl mx-auto w-full px-6 py-12 space-y-8">
+      <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-12 space-y-6 sm:space-y-8">
+        <UrgentHelpBanner variant="card" />
+
         <div className="text-center space-y-3">
-          <h1 className="text-3xl font-extrabold text-white">ReturnHome Public Missing Person Report Portal</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">{t('public.title')}</h1>
           <p className="text-sm text-slate-400 max-w-xl mx-auto">
-            Submit a missing person report to participating law enforcement agencies, or check your report status using your unique reference tracking code.
+            {t('public.subtitle')}
           </p>
         </div>
 
+        <AffiliationNotice theme="dark" />
+
         {/* Tab Switcher */}
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={() => setActiveTab('submit')}
             className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
@@ -119,7 +187,7 @@ export const PublicReportPage: React.FC = () => {
                 : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
             }`}
           >
-            Submit New Missing Report
+            {t('public.tabSubmit')}
           </button>
           <button
             onClick={() => setActiveTab('track')}
@@ -129,7 +197,7 @@ export const PublicReportPage: React.FC = () => {
                 : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
             }`}
           >
-            Track Case Status via Reference Code
+            {t('public.tabTrack')}
           </button>
         </div>
 
@@ -211,10 +279,10 @@ export const PublicReportPage: React.FC = () => {
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                     <div>
                       <h3 className="font-bold text-white text-sm flex items-center gap-2">
-                        <Camera className="w-4 h-4 text-cyan-400" /> 2. Upload Reference Photo (AI Face Matching)
+                        <Camera className="w-4 h-4 text-cyan-400" /> 2. Upload Reference Photo (Human-Verified Lead Search)
                       </h3>
                       <p className="text-[11px] text-slate-400">
-                        Upload photo(s) of the missing person. ReturnHome AI engine extracts facial embeddings to search live CCTV feeds.
+                        Upload photo(s) only with consent. Facial embeddings generate candidate leads for human investigator review — never automated identification.
                       </p>
                     </div>
 
@@ -245,6 +313,23 @@ export const PublicReportPage: React.FC = () => {
                     </div>
                   </div>
 
+                  <PhotoConsentBox
+                    consentGranted={photoConsentGranted}
+                    onConsentChange={(val) => {
+                      setPhotoConsentGranted(val);
+                      if (val) setConsentError(null);
+                    }}
+                    consentedByRole={consentedByRole}
+                    onRoleChange={setConsentedByRole}
+                    theme="dark"
+                  />
+
+                  {consentError && (
+                    <div className="p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-red-300 text-xs font-semibold">
+                      {consentError}
+                    </div>
+                  )}
+
                   {/* File Upload UI */}
                   {photoTab === 'upload' && (
                     <div className="space-y-3">
@@ -253,6 +338,7 @@ export const PublicReportPage: React.FC = () => {
                         ref={fileInputRef}
                         accept="image/*"
                         multiple
+                        disabled={!photoConsentGranted}
                         onChange={handleFileUpload}
                         className="hidden"
                         id="public-photo-file-upload"
@@ -260,7 +346,17 @@ export const PublicReportPage: React.FC = () => {
                       
                       <label
                         htmlFor="public-photo-file-upload"
-                        className="flex flex-col items-center justify-center p-5 border-2 border-dashed border-slate-700 hover:border-cyan-500 rounded-xl bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition-all text-center group"
+                        onClick={(e) => {
+                          if (!photoConsentGranted) {
+                            e.preventDefault();
+                            requireConsent();
+                          }
+                        }}
+                        className={`flex flex-col items-center justify-center p-5 border-2 border-dashed rounded-xl transition-all text-center group ${
+                          photoConsentGranted
+                            ? 'border-slate-700 hover:border-cyan-500 bg-slate-950/60 hover:bg-slate-950 cursor-pointer'
+                            : 'border-slate-800 bg-slate-950/40 opacity-60 cursor-not-allowed'
+                        }`}
                       >
                         <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 group-hover:border-cyan-500/50 flex items-center justify-center mb-2 shadow-inner">
                           <Upload className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform" />
@@ -323,7 +419,7 @@ export const PublicReportPage: React.FC = () => {
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {photos.map((url, idx) => (
                           <div key={idx} className="relative group rounded-xl overflow-hidden border border-slate-700 bg-slate-950 shadow-md">
-                            <img src={url} alt={`Reference ${idx}`} className="w-full h-28 object-cover" />
+                            <img src={url} alt={`Reference ${idx}`} loading="lazy" decoding="async" className="w-full h-28 object-cover" />
                             <button
                               type="button"
                               onClick={() => handleRemovePhoto(idx)}
@@ -344,9 +440,20 @@ export const PublicReportPage: React.FC = () => {
 
                 {/* 3. Reporter Contact Details */}
                 <div className="space-y-4 pt-2">
-                  <h3 className="font-bold text-white text-sm pb-2 border-b border-slate-800">
-                    3. Reporter Contact Details
-                  </h3>
+                  <div className="pb-2 border-b border-slate-800 space-y-1">
+                    <h3 className="font-bold text-white text-sm">
+                      3. Confidential Reporter Contact Details
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Protected Intake: Phone numbers, home addresses, and exact locations are hidden publicly and restricted to approved coordinators.
+                    </p>
+                  </div>
+
+                  {submitError && (
+                    <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold">
+                      {submitError}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -362,13 +469,13 @@ export const PublicReportPage: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-300 mb-1">Contact Phone Number *</label>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">Confidential Contact Phone *</label>
                       <input
                         type="tel"
                         required
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}
-                        placeholder="+91 98765 43210"
+                        placeholder="+91 98765 43210 (Never published)"
                         className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-500"
                       />
                     </div>
@@ -379,7 +486,7 @@ export const PublicReportPage: React.FC = () => {
                   type="submit"
                   className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-cyan-600 to-teal-500 text-white font-semibold text-xs shadow-lg flex items-center justify-center gap-2 mt-4"
                 >
-                  Submit Official Missing Report & Process AI Photo Reference <ArrowRight className="w-4 h-4" />
+                  {t('public.submitBtn')} <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
             )}
@@ -406,17 +513,25 @@ export const PublicReportPage: React.FC = () => {
               </button>
             </form>
 
+            {trackError && (
+              <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs">
+                {trackError}
+              </div>
+            )}
+
             {trackedStatus && (
               <div className="p-5 bg-slate-950 rounded-xl border border-slate-800 space-y-3 text-xs">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono font-bold text-cyan-400 text-sm">{trackedStatus.code}</span>
                   <span className="font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-2.5 py-0.5 rounded">
                     {trackedStatus.status}
                   </span>
                 </div>
 
-                <div><strong>Person Name:</strong> {trackedStatus.name}</div>
-                <div><strong>Assigned Agency:</strong> {trackedStatus.assignedAgency}</div>
+                <div><strong>Verification State:</strong> {trackedStatus.verificationStatus}</div>
+                <div className="text-[11px] text-slate-300 bg-slate-900 border border-slate-800 rounded-lg p-2.5">
+                  {trackedStatus.privacyNotice}
+                </div>
                 <div className="text-[11px] text-slate-500">Last System Update: {trackedStatus.lastUpdated}</div>
               </div>
             )}

@@ -16,6 +16,11 @@ export interface IMatch extends Document {
   confidenceTier: 'HIGH' | 'MEDIUM' | 'LOW';
   trackingId: string; // e.g. TRACK-00021
   status: 'Pending Review' | 'Accepted Lead' | 'Rejected' | 'Escalated' | 'Verified';
+  resultType: 'INVESTIGATION_LEAD';
+  isIdentification: boolean;
+  requiresHumanReview: boolean;
+  humanAcknowledged?: boolean;
+  advisory?: string;
   reviewedBy?: string;
   reviewedAt?: string;
   notes?: string;
@@ -42,6 +47,14 @@ const MatchSchema: Schema = new Schema(
       type: String, 
       enum: ['Pending Review', 'Accepted Lead', 'Rejected', 'Escalated', 'Verified'], 
       default: 'Pending Review' 
+    },
+    resultType: { type: String, enum: ['INVESTIGATION_LEAD'], default: 'INVESTIGATION_LEAD' },
+    isIdentification: { type: Boolean, default: false },
+    requiresHumanReview: { type: Boolean, default: true },
+    humanAcknowledged: { type: Boolean, default: false },
+    advisory: {
+      type: String,
+      default: 'Probabilistic investigation lead only — never an identification. Human verification required.'
     },
     reviewedBy: { type: String },
     reviewedAt: { type: String },
