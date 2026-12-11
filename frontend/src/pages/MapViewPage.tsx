@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapPin, Navigation, Layers, Globe, Compass, Crosshair, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
@@ -8,12 +8,28 @@ import Footer from '../components/layout/Footer';
 import BrandDisclaimer from '../components/branding/BrandDisclaimer';
 import LogoMark from '../components/branding/LogoMark';
 import { apiService } from '../services/api';
-import { MissingPersonCase } from '../types';
+import { CandidateMatch, MissingPersonCase } from '../types';
+import { formatCoordStr, geocodeLocationAsync, resolveCoordinatesSync } from '../utils/geocode';
+
+interface JourneyPoint {
+  id: number;
+  name: string;
+  type: 'LAST_SEEN' | 'CAMERA' | 'MATCH';
+  camera: string;
+  time: string;
+  lat: number;
+  lng: number;
+  latStr: string;
+  lngStr: string;
+  location: string;
+}
 
 export const MapViewPage: React.FC = () => {
   const [casesList, setCasesList] = useState<MissingPersonCase[]>([]);
   const [selectedCase, setSelectedCase] = useState('MP-2026-0001');
   const [mapMode, setMapMode] = useState<'satellite' | 'street' | 'hybrid'>('satellite');
+  const [caseMatches, setCaseMatches] = useState<CandidateMatch[]>([]);
+  const [geocodedCache, setGeocodedCache] = useState<Record<string, { lat: number; lng: number }>>({});
 
   useEffect(() => {
     async function loadCases() {
@@ -21,7 +37,9 @@ export const MapViewPage: React.FC = () => {
         const res = await apiService.getCases();
         if (res.cases && res.cases.length > 0) {
           setCasesList(res.cases);
-          setSelectedCase(res.cases[0].caseId);
+          setSelectedCase((prev) =>
+            res.cases.some((c: MissingPersonCase) => c.caseId === prev) ? prev : res.cases[0].caseId
+          );
         }
       } catch {
         // ignore
@@ -30,74 +48,222 @@ export const MapViewPage: React.FC = () => {
     loadCases();
   }, []);
 
+  const activeCaseObj = useMemo(
+    () => casesList.find((c) => c.caseId === selectedCase) || casesList[0] || null,
+    [casesList, selectedCase]
+  );
+
+  const activeCaseId = activeCaseObj?.caseId;
+  const activeCaseLocation = activeCaseObj?.lastSeenLocation;
+  const activeCaseLat = activeCaseObj?.latitude;
+  const activeCaseLng = activeCaseObj?.longitude;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeCaseId || !activeCaseLocation) return;
+
+    const syncRes = resolveCoordinatesSync(activeCaseLocation, activeCaseLat, activeCaseLng);
+    if (!syncRes.isExact && !geocodedCache[activeCaseId]) {
+      geocodeLocationAsync(activeCaseLocation).then((coords) => {
+        if (!cancelled && coords) {
+          setGeocodedCache((prev) => ({
+            ...prev,
+            [activeCaseId]: { lat: coords.lat, lng: coords.lng },
+          }));
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCaseId, activeCaseLocation, activeCaseLat, activeCaseLng, geocodedCache]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeCaseId) return;
+
+    apiService
+      .getMatches({ caseId: activeCaseId })
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.matches)) {
+          setCaseMatches(res.matches);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCaseMatches([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCaseId]);
+
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<L.Marker[]>([]);
   const polylineRef = useRef<L.Polyline | null>(null);
 
-  // Exact Delhi Sighting Checkpoint Coordinates
-  const journeyPoints = [
-    { 
-      id: 1, 
-      name: 'Last Seen Location', 
-      type: 'LAST_SEEN', 
-      camera: 'N/A', 
-      time: 'Sep 5, 14:30', 
-      lat: 28.6431, 
-      lng: 77.2197, 
-      latStr: '28.6431° N',
-      lngStr: '77.2197° E',
-      location: 'Platform 4 Concourse, New Delhi Railway Station' 
-    },
-    { 
-      id: 2, 
-      name: 'CCTV Checkpoint 1', 
-      type: 'CAMERA', 
-      camera: 'CAM-01', 
-      time: 'Sep 7, 14:32', 
-      lat: 28.6445, 
-      lng: 77.2210, 
-      latStr: '28.6445° N',
-      lngStr: '77.2210° E',
-      location: 'Railway Station Gate 3 Feed' 
-    },
-    { 
-      id: 3, 
-      name: 'CCTV Checkpoint 2', 
-      type: 'CAMERA', 
-      camera: 'CAM-04', 
-      time: 'Sep 7, 16:05', 
-      lat: 28.6329, 
-      lng: 77.2194, 
-      latStr: '28.6329° N',
-      lngStr: '77.2194° E',
-      location: 'Rajiv Chowk Metro Exit Gate 2' 
-    },
-    { 
-      id: 4, 
-      name: 'Candidate Lead Sighting (Requires Verification)', 
-      type: 'MATCH', 
-      camera: 'CAM-02', 
-      time: 'Sep 7, 17:20', 
-      lat: 28.6675, 
-      lng: 77.2291, 
-      latStr: '28.6675° N',
-      lngStr: '77.2291° E',
-      location: 'Kashmere Gate ISBT Bus Concourse' 
+  const journeyPoints = useMemo<JourneyPoint[]>(() => {
+    const syncCoords = resolveCoordinatesSync(
+      activeCaseObj?.lastSeenLocation || 'New Delhi Railway Station - Platform 4 Concourse',
+      activeCaseObj?.latitude,
+      activeCaseObj?.longitude
+    );
+    const asyncOverride = activeCaseObj ? geocodedCache[activeCaseObj.caseId] : undefined;
+    const baseLat = asyncOverride?.lat ?? syncCoords.lat;
+    const baseLng = asyncOverride?.lng ?? syncCoords.lng;
+    const baseLocation =
+      activeCaseObj?.lastSeenLocation || 'Platform 4 Concourse, New Delhi Railway Station';
+    const baseTime = activeCaseObj
+      ? `${activeCaseObj.lastSeenDate || ''} ${activeCaseObj.lastSeenTime || ''}`.trim() || 'Reported Time'
+      : 'Sep 5, 14:30';
+
+    const points: JourneyPoint[] = [
+      {
+        id: 1,
+        name: 'Last Seen Location',
+        type: 'LAST_SEEN',
+        camera: 'N/A',
+        time: baseTime,
+        lat: Number(baseLat.toFixed(4)),
+        lng: Number(baseLng.toFixed(4)),
+        latStr: formatCoordStr(baseLat, 'N', 'S'),
+        lngStr: formatCoordStr(baseLng, 'E', 'W'),
+        location: baseLocation,
+      },
+    ];
+
+    const isDelhiDemo =
+      activeCaseObj?.caseId === 'MP-2026-0001' &&
+      Math.abs(baseLat - 28.643) < 0.05 &&
+      Math.abs(baseLng - 77.2194) < 0.05;
+
+    if (isDelhiDemo) {
+      points.push(
+        {
+          id: 2,
+          name: 'CCTV Checkpoint 1',
+          type: 'CAMERA',
+          camera: 'CAM-01',
+          time: 'Sep 7, 14:32',
+          lat: 28.6445,
+          lng: 77.2210,
+          latStr: '28.6445° N',
+          lngStr: '77.2210° E',
+          location: 'Railway Station Gate 3 Feed',
+        },
+        {
+          id: 3,
+          name: 'CCTV Checkpoint 2',
+          type: 'CAMERA',
+          camera: 'CAM-04',
+          time: 'Sep 7, 16:05',
+          lat: 28.6329,
+          lng: 77.2194,
+          latStr: '28.6329° N',
+          lngStr: '77.2194° E',
+          location: 'Rajiv Chowk Metro Exit Gate 2',
+        },
+        {
+          id: 4,
+          name: 'Candidate Lead Sighting (Requires Verification)',
+          type: 'MATCH',
+          camera: 'CAM-02',
+          time: 'Sep 7, 17:20',
+          lat: 28.6675,
+          lng: 77.2291,
+          latStr: '28.6675° N',
+          lngStr: '77.2291° E',
+          location: 'Kashmere Gate ISBT Bus Concourse',
+        }
+      );
+      return points;
     }
-  ];
 
-  const [activePoint, setActivePoint] = useState(journeyPoints[0]);
+    if (caseMatches.length > 0) {
+      caseMatches.slice(0, 4).forEach((m, index) => {
+        const resolvedMatch = resolveCoordinatesSync(m.location);
+        const sameRegionAsBase =
+          resolvedMatch.isExact &&
+          Math.abs(resolvedMatch.lat - baseLat) < 1.5 &&
+          Math.abs(resolvedMatch.lng - baseLng) < 1.5;
+        const mLat = sameRegionAsBase
+          ? resolvedMatch.lat
+          : Number((baseLat + (index + 1) * 0.0024).toFixed(4));
+        const mLng = sameRegionAsBase
+          ? resolvedMatch.lng
+          : Number((baseLng + (index + 1) * 0.0028).toFixed(4));
 
-  // Initialize Leaflet Map
+        points.push({
+          id: index + 2,
+          name: `Candidate Lead (${Math.round(m.similarityScore * 100)}% Similarity — Verify)`,
+          type: 'MATCH',
+          camera: m.cameraId || `CAM-0${index + 1}`,
+          time: m.timestamp ? new Date(m.timestamp).toLocaleString() : 'Detected Lead',
+          lat: mLat,
+          lng: mLng,
+          latStr: formatCoordStr(mLat, 'N', 'S'),
+          lngStr: formatCoordStr(mLng, 'E', 'W'),
+          location: m.location || `${baseLocation} — Camera Sector ${index + 1}`,
+        });
+      });
+      return points;
+    }
+
+    const northLat = Number((baseLat + 0.0022).toFixed(4));
+    const northLng = Number((baseLng + 0.0019).toFixed(4));
+    const eastLat = Number((baseLat - 0.0018).toFixed(4));
+    const eastLng = Number((baseLng + 0.0031).toFixed(4));
+
+    points.push(
+      {
+        id: 2,
+        name: 'Nearest Transit Camera Sector',
+        type: 'CAMERA',
+        camera: 'CAM-LOCAL-01',
+        time: 'Perimeter Coverage',
+        lat: northLat,
+        lng: northLng,
+        latStr: formatCoordStr(northLat, 'N', 'S'),
+        lngStr: formatCoordStr(northLng, 'E', 'W'),
+        location: `${baseLocation} — North Exit Watch`,
+      },
+      {
+        id: 3,
+        name: 'Arterial Junction Corridor',
+        type: 'CAMERA',
+        camera: 'CAM-LOCAL-02',
+        time: 'Awaiting Video Analysis',
+        lat: eastLat,
+        lng: eastLng,
+        latStr: formatCoordStr(eastLat, 'N', 'S'),
+        lngStr: formatCoordStr(eastLng, 'E', 'W'),
+        location: `${baseLocation} — Main Approach Road`,
+      }
+    );
+
+    return points;
+  }, [activeCaseObj, caseMatches, geocodedCache]);
+
+  const [activePoint, setActivePoint] = useState<JourneyPoint>(journeyPoints[0]);
+
+  useEffect(() => {
+    setActivePoint(journeyPoints[0]);
+  }, [journeyPoints]);
+
+  // Initialize & Sync Leaflet Map
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
+    const targetLat = journeyPoints[0]?.lat ?? 28.6431;
+    const targetLng = journeyPoints[0]?.lng ?? 77.2197;
+
     if (!mapInstanceRef.current) {
       const map = L.map(mapContainerRef.current, {
-        center: [28.6480, 77.2230],
-        zoom: 14,
+        center: [targetLat, targetLng],
+        zoom: 15,
         zoomControl: false
       });
 
@@ -195,10 +361,12 @@ export const MapViewPage: React.FC = () => {
 
     polylineRef.current = polyline;
 
-  }, [mapMode]);
+    map.flyTo([targetLat, targetLng], 15, { duration: 1.0 });
+
+  }, [mapMode, journeyPoints]);
 
   // Pan to selected checkpoint smoothly
-  const handleSelectPoint = (pt: typeof journeyPoints[0]) => {
+  const handleSelectPoint = (pt: JourneyPoint) => {
     setActivePoint(pt);
     if (mapInstanceRef.current) {
       mapInstanceRef.current.flyTo([pt.lat, pt.lng], 16, {
@@ -220,8 +388,9 @@ export const MapViewPage: React.FC = () => {
   };
 
   const handleResetView = () => {
-    if (mapInstanceRef.current) {
-      mapInstanceRef.current.flyTo([28.6480, 77.2230], 14);
+    if (mapInstanceRef.current && journeyPoints[0]) {
+      setActivePoint(journeyPoints[0]);
+      mapInstanceRef.current.flyTo([journeyPoints[0].lat, journeyPoints[0].lng], 15);
     }
   };
 
@@ -352,10 +521,10 @@ export const MapViewPage: React.FC = () => {
                 <div className="flex items-center gap-4">
                   <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-red-500 border border-white" /> #1 Last Known Location</span>
                   <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-cyan-600 border border-white" /> CCTV Checkpoints</span>
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-amber-500 border border-white" /> Confirmed Candidate Match</span>
+                  <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-amber-500 border border-white" /> Candidate Lead (Verify)</span>
                 </div>
                 <span className="text-[10px] font-mono text-indigo-700 font-extrabold">
-                  HIGH-RES ESRI SATELLITE IMAGERY • DELHI NCR REGION
+                  HIGH-RES ESRI SATELLITE IMAGERY • {(activeCaseObj?.lastSeenLocation || 'TARGET REGION').toUpperCase()}
                 </span>
               </div>
             </div>
@@ -414,7 +583,9 @@ export const MapViewPage: React.FC = () => {
                         </span>
                         <span className="truncate max-w-[170px]">{p.name}</span>
                       </div>
-                      <span className="text-[10px] text-slate-500">{p.time.split(',')[1]}</span>
+                      <span className="text-[10px] text-slate-500">
+                        {p.time.includes(',') ? p.time.split(',')[1] : p.time}
+                      </span>
                     </div>
                   ))}
                 </div>

@@ -1,4 +1,5 @@
 import { User, MissingPersonCase, CandidateMatch, TimelineEvent, AuditLogItem, DashboardStats, SightingReport } from '../types';
+import { resolveCoordinatesSync } from '../utils/geocode';
 
 // Initial Mock Database
 const INITIAL_CASES: MissingPersonCase[] = [
@@ -571,6 +572,11 @@ export const apiService = {
         throw err;
       }
       const cases = getLocalCases();
+      const resolved = resolveCoordinatesSync(
+        caseData.lastSeenLocation,
+        caseData.latitude,
+        caseData.longitude
+      );
       const newCase: MissingPersonCase = {
         caseId: `MP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
         name: caseData.name || 'Unknown Missing Person',
@@ -584,8 +590,8 @@ export const apiService = {
         lastSeenDate: caseData.lastSeenDate || new Date().toISOString().split('T')[0],
         lastSeenTime: caseData.lastSeenTime || '14:00',
         lastSeenLocation: caseData.lastSeenLocation || 'New Delhi Area',
-        latitude: 28.6139,
-        longitude: 77.209,
+        latitude: resolved.lat,
+        longitude: resolved.lng,
         description: caseData.description || 'Missing person case reported to ReturnHome portal.',
         clothingDescription: caseData.clothingDescription || 'Not specified',
         status: (caseData.status as any) || 'Active',
@@ -607,10 +613,16 @@ export const apiService = {
   },
 
   async updateCase(id: string, updates: Partial<MissingPersonCase>) {
+    const nextUpdates = { ...updates };
+    if (updates.lastSeenLocation && updates.latitude === undefined && updates.longitude === undefined) {
+      const resolved = resolveCoordinatesSync(updates.lastSeenLocation);
+      nextUpdates.latitude = resolved.lat;
+      nextUpdates.longitude = resolved.lng;
+    }
     try {
       return await fetchAPI<{ success: boolean; case: MissingPersonCase; message: string }>(`/cases/${id}`, {
         method: 'PUT',
-        body: JSON.stringify(updates),
+        body: JSON.stringify(nextUpdates),
       });
     } catch (err: any) {
       if (err?.message && !err.message.includes('Non-JSON') && !err.message.includes('fetch')) {
@@ -619,7 +631,13 @@ export const apiService = {
       const cases = getLocalCases();
       const idx = cases.findIndex((c) => c.caseId.toLowerCase() === id.toLowerCase());
       if (idx !== -1) {
-        cases[idx] = { ...cases[idx], ...updates, updatedAt: new Date().toISOString() };
+        const merged = { ...cases[idx], ...nextUpdates, updatedAt: new Date().toISOString() };
+        if (nextUpdates.lastSeenLocation) {
+          const resolved = resolveCoordinatesSync(merged.lastSeenLocation, nextUpdates.latitude, nextUpdates.longitude);
+          merged.latitude = resolved.lat;
+          merged.longitude = resolved.lng;
+        }
+        cases[idx] = merged;
         saveLocalCases(cases);
         return { success: true, case: cases[idx], message: 'Case updated successfully.' };
       }

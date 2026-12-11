@@ -6,6 +6,7 @@ import {
   isApprovedStaff,
   redactCaseForCaller
 } from '../utils/privacy';
+import { resolveBackendCoordinates } from '../utils/geocode';
 
 export const getCases = async (req: AuthRequest, res: Response) => {
   try {
@@ -157,6 +158,12 @@ export const createCase = async (req: AuthRequest, res: Response) => {
         ? 'Verified'
         : 'Pending Verification';
 
+    const resolvedCoords = resolveBackendCoordinates(
+      lastSeenLocation,
+      req.body.latitude,
+      req.body.longitude
+    );
+
     const newCase = {
       caseId,
       name,
@@ -170,8 +177,8 @@ export const createCase = async (req: AuthRequest, res: Response) => {
       lastSeenDate,
       lastSeenTime: lastSeenTime || '12:00',
       lastSeenLocation,
-      latitude: 28.6139 + (Math.random() * 0.05 - 0.025),
-      longitude: 77.2090 + (Math.random() * 0.05 - 0.025),
+      latitude: resolvedCoords.latitude,
+      longitude: resolvedCoords.longitude,
       description: description || 'Missing person case reported to ReturnHome portal.',
       clothingDescription: clothingDescription || 'Dark jacket and trousers',
       status: 'Active',
@@ -243,9 +250,18 @@ export const updateCase = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    const nextLocation = req.body.lastSeenLocation ?? currentCase.lastSeenLocation;
+    const coordUpdates =
+      req.body.lastSeenLocation &&
+      req.body.latitude === undefined &&
+      req.body.longitude === undefined
+        ? resolveBackendCoordinates(nextLocation)
+        : {};
+
     const updatedCase = {
       ...currentCase,
       ...req.body,
+      ...coordUpdates,
       updatedAt: new Date().toISOString()
     };
 

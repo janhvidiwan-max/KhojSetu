@@ -404,5 +404,49 @@ test('verifyCaseReport, verifySighting, and markFoundAndRemoveProfile enforce re
   assert.ok(!closedHtml.includes('Temp Verification Case'));
 });
 
+test('createCase and updateCase resolve real coordinates from lastSeenLocation instead of defaulting to Delhi', async () => {
+  const { createCase, updateCase } = require('../dist/controllers/caseController.js');
+  const reviewer = { id: 'usr-admin-1', name: 'Inspector Vikram Singh', email: 'vikram@test', role: 'Admin', approvalStatus: 'Approved', status: 'Active' };
+
+  const resRaipur = createMockRes();
+  await createCase(
+    {
+      body: {
+        name: 'srk',
+        age: 26,
+        gender: 'Male',
+        lastSeenDate: '2026-09-10',
+        lastSeenLocation: 'raipur railway sation',
+        photos: []
+      },
+      user: reviewer,
+      ip: '127.0.0.1'
+    },
+    resRaipur
+  );
+  assert.equal(resRaipur.statusCode, 201);
+  assert.ok(Math.abs(resRaipur.body.case.latitude - 21.2569) < 0.05);
+  assert.ok(Math.abs(resRaipur.body.case.longitude - 81.6296) < 0.05);
+
+  const resUpdated = createMockRes();
+  await updateCase(
+    {
+      params: { id: resRaipur.body.case.caseId },
+      body: { lastSeenLocation: 'Pune Junction' },
+      user: reviewer,
+      ip: '127.0.0.1'
+    },
+    resUpdated
+  );
+  assert.equal(resUpdated.statusCode, 200);
+  assert.ok(Math.abs(resUpdated.body.case.latitude - 18.5204) < 0.05);
+  assert.ok(Math.abs(resUpdated.body.case.longitude - 73.8567) < 0.05);
+
+  // Restore clean memoryStore after test
+  const idx = memoryStore.cases.findIndex((c) => c.caseId === resRaipur.body.case.caseId);
+  if (idx !== -1) memoryStore.cases.splice(idx, 1);
+});
+
+
 
 

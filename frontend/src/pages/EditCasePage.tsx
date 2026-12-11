@@ -6,6 +6,7 @@ import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import { apiService } from '../services/api';
 import { MissingPersonCase } from '../types';
+import { resolveCoordinatesSync } from '../utils/geocode';
 
 export const EditCasePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -130,7 +131,16 @@ export const EditCasePage: React.FC = () => {
                 <input
                   type="text"
                   value={caseItem.lastSeenLocation}
-                  onChange={(e) => setCaseItem({ ...caseItem, lastSeenLocation: e.target.value })}
+                  onChange={(e) => {
+                    const nextLocation = e.target.value;
+                    const resolved = resolveCoordinatesSync(nextLocation);
+                    setCaseItem({
+                      ...caseItem,
+                      lastSeenLocation: nextLocation,
+                      latitude: resolved.lat,
+                      longitude: resolved.lng
+                    });
+                  }}
                   className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-500"
                 />
               </div>
