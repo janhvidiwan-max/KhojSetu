@@ -7,6 +7,7 @@ import PhotoConsentBox from '../components/cases/PhotoConsentBox';
 import AffiliationNotice from '../components/trust/AffiliationNotice';
 import UrgentHelpBanner from '../components/trust/UrgentHelpBanner';
 import LanguageSwitcher from '../components/common/LanguageSwitcher';
+import LowDataToggle from '../components/common/LowDataToggle';
 import { useLanguage } from '../context/LanguageContext';
 import { useUI } from '../context/UIContext';
 import { compressImageFile } from '../utils/imageCompress';
@@ -145,7 +146,10 @@ export const PublicReportPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans overflow-x-hidden">
+      <a href="#main-content" className="skip-link">
+        {t('common.skipToMain')}
+      </a>
       <UrgentHelpBanner variant="topbar" />
 
       {/* Top Header */}
@@ -153,19 +157,20 @@ export const PublicReportPage: React.FC = () => {
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <Logo variant="full" theme="dark" size="lg" showTagline={true} />
           
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-slate-400">
+          <nav aria-label="Public portal navigation" className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs text-slate-300">
+            <LowDataToggle theme="dark" />
             <LanguageSwitcher theme="dark" />
             <Link to="/about" className="hover:text-cyan-400 font-semibold hidden sm:inline">{t('nav.aboutTrust')}</Link>
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
               <span>{t('nav.publicPortal')}</span>
             </div>
-          </div>
+          </nav>
         </div>
       </header>
 
       {/* Main Container */}
-      <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-12 space-y-6 sm:space-y-8">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-12 space-y-6 sm:space-y-8">
         <UrgentHelpBanner variant="card" />
 
         <div className="text-center space-y-3">
@@ -419,14 +424,15 @@ export const PublicReportPage: React.FC = () => {
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {photos.map((url, idx) => (
                           <div key={idx} className="relative group rounded-xl overflow-hidden border border-slate-700 bg-slate-950 shadow-md">
-                            <img src={url} alt={`Reference ${idx}`} loading="lazy" decoding="async" className="w-full h-28 object-cover" />
+                            <img src={url} alt={`Uploaded missing-person reference photo ${idx + 1}`} loading="lazy" decoding="async" className="w-full h-28 object-cover" />
                             <button
                               type="button"
                               onClick={() => handleRemovePhoto(idx)}
+                              aria-label={`Remove reference photo ${idx + 1}`}
                               className="absolute top-1.5 right-1.5 p-1 rounded-full bg-red-600/90 hover:bg-red-600 text-white shadow-md transition-colors"
                               title="Remove Photo"
                             >
-                              <X className="w-3 h-3" />
+                              <X className="w-3 h-3" aria-hidden="true" />
                             </button>
                             <span className="absolute bottom-1 left-1.5 text-[9px] bg-slate-950/90 text-cyan-400 border border-cyan-500/30 px-1.5 py-0.5 rounded font-mono font-bold">
                               {idx === 0 ? 'Primary AI Ref' : `Ref #${idx + 1}`}

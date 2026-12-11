@@ -6,6 +6,7 @@ import Footer from './Footer';
 import AffiliationNotice from '../trust/AffiliationNotice';
 import UrgentHelpBanner from '../trust/UrgentHelpBanner';
 import LanguageSwitcher from '../common/LanguageSwitcher';
+import LowDataToggle from '../common/LowDataToggle';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface PublicPageLayoutProps {
@@ -24,17 +25,20 @@ export const PublicPageLayout: React.FC<PublicPageLayoutProps> = ({ children }) 
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans overflow-x-hidden">
+      <a href="#main-content" className="skip-link">
+        {t('common.skipToMain')}
+      </a>
       <UrgentHelpBanner variant="topbar" />
       <header className="border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-6 py-4 shadow-sm">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4">
-            <Link to="/" className="hover:opacity-90 transition-opacity">
+            <Link to="/" className="hover:opacity-90 transition-opacity" aria-label="ReturnHome Home">
               <Logo variant="full" theme="light" size="md" showTagline={false} />
             </Link>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-semibold text-slate-600">
+          <nav aria-label="Public navigation" className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-semibold text-slate-700">
             {navLinks.map((item) => (
               <Link
                 key={item.to}
@@ -44,6 +48,7 @@ export const PublicPageLayout: React.FC<PublicPageLayoutProps> = ({ children }) 
                 {item.label}
               </Link>
             ))}
+            <LowDataToggle theme="light" />
             <LanguageSwitcher theme="light" />
             <Link
               to="/login"
@@ -55,16 +60,16 @@ export const PublicPageLayout: React.FC<PublicPageLayoutProps> = ({ children }) 
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-        <div className="flex items-center justify-between">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-indigo-700"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-700"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> {t('common.backHome')}
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> {t('common.backHome')}
           </Link>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-            <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+            <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
             Transparency &amp; Trust Documentation
           </span>
         </div>

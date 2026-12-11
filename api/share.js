@@ -108,10 +108,11 @@ module.exports = function handler(req, res) {
   </head>
   <body style="font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;padding:24px;">
     <section style="max-width:540px;margin:0 auto 14px;background:#b91c1c;color:#fff;border-radius:12px;padding:12px 16px;font-size:12px;line-height:1.5;">
-      <strong>URGENT: Report to the police immediately.</strong> If someone is missing, call 112 (or 1098 for a child) and report to your nearest police station right away. ReturnHome is NOT a substitute for filing an official police report.
+      <strong>URGENT: Report to the police immediately.</strong> If someone is missing, call 112 (or 1098 for a child) and report on the official police portal or nearest police station right away. ReturnHome is NOT a substitute for filing an official police report.
       <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;">
         <a href="tel:112" style="display:inline-block;background:#fff;color:#b91c1c;text-decoration:none;font-weight:800;padding:6px 12px;border-radius:8px;">Call 112 (Emergency)</a>
         <a href="tel:1098" style="display:inline-block;background:#fde047;color:#0f172a;text-decoration:none;font-weight:800;padding:6px 12px;border-radius:8px;">Call 1098 (Childline)</a>
+        <a href="https://digitalpolice.gov.in" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#0f172a;color:#fff;text-decoration:none;font-weight:800;padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.3);">Official Police Portal</a>
       </div>
     </section>
     <main style="max-width:540px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:16px;overflow:hidden;">

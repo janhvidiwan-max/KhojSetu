@@ -149,7 +149,7 @@ export const RegisterMissingPersonPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar />
 
-        <main className="flex-1 p-6 space-y-6 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 space-y-6 overflow-y-auto">
           {/* Header */}
           <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <LogoMark size="md" theme="light" />
@@ -484,14 +484,15 @@ export const RegisterMissingPersonPage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {photos.map((url, idx) => (
                     <div key={idx} className="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shadow-sm">
-                      <img src={url} alt={`Preview ${idx}`} loading="lazy" decoding="async" className="w-full h-32 object-cover" />
+                      <img src={url} alt={`Uploaded missing-person reference preview ${idx + 1}`} loading="lazy" decoding="async" className="w-full h-32 object-cover" />
                       <button
                         type="button"
                         onClick={() => handleRemovePhoto(idx)}
-                        className="absolute top-2 right-2 p-1.5 rounded-full bg-red-600 text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
+                        aria-label={`Remove reference preview ${idx + 1}`}
+                        className="absolute top-2 right-2 p-1.5 rounded-full bg-red-600 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-md"
                         title="Remove Photo"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                       <span className="absolute bottom-1 left-2 text-[9px] bg-slate-900/80 text-white px-2 py-0.5 rounded font-mono font-bold">
                         {idx === 0 ? 'Front Face (Primary)' : `Ref #${idx + 1}`}

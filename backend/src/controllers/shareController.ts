@@ -105,6 +105,7 @@ export function renderCaseShareHtml(params: {
       .urgent-links { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
       .urgent-btn { display: inline-block; background: #fff; color: #b91c1c; text-decoration: none; font-weight: 800; padding: 6px 12px; border-radius: 8px; }
       .urgent-btn.child { background: #fde047; color: #0f172a; }
+      .urgent-btn.portal { background: #0f172a; color: #fff; border: 1px solid rgba(255,255,255,.35); }
       .card { max-width: 560px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(15,23,42,.08); }
       .img { width: 100%; max-height: 360px; object-fit: cover; display: block; background: #0f172a; }
       .body { padding: 20px; }
@@ -117,10 +118,11 @@ export function renderCaseShareHtml(params: {
   </head>
   <body>
     <section class="urgent" aria-label="Urgent Emergency Help">
-      <strong>URGENT: Report to the police immediately.</strong> If someone is missing, call 112 (or 1098 for a child) and report to your nearest police station right away. ReturnHome is NOT a substitute for filing an official police report.
+      <strong>URGENT: Report to the police immediately.</strong> If someone is missing, call 112 (or 1098 for a child) and report on the official police portal or nearest police station right away. ReturnHome is NOT a substitute for filing an official police report.
       <div class="urgent-links">
         <a class="urgent-btn" href="tel:112">Call 112 (Emergency)</a>
         <a class="urgent-btn child" href="tel:1098">Call 1098 (Childline)</a>
+        <a class="urgent-btn portal" href="https://digitalpolice.gov.in" target="_blank" rel="noopener noreferrer">Official Police Portal</a>
       </div>
     </section>
     <main class="card">

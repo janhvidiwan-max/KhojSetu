@@ -57,7 +57,7 @@ export const ReportsPage: React.FC = () => {
           <Navbar />
         </div>
 
-        <main className="flex-1 p-6 space-y-6 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 space-y-6 overflow-y-auto">
           {/* Print Controls Header */}
           <div className="no-print flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
             <div>
@@ -156,12 +156,12 @@ export const ReportsPage: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <span className="text-[10px] text-slate-500 font-semibold block">Missing Reference</span>
-                      <img src={m.missingPersonPhoto} alt="Ref" className="w-full h-24 object-cover rounded border border-slate-300" />
+                      <span className="text-[10px] text-slate-600 font-semibold block">Missing Reference</span>
+                      <img src={m.missingPersonPhoto} alt={`Reference portrait of ${m.missingPersonName}`} className="w-full h-24 object-cover rounded border border-slate-300" />
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-500 font-semibold block">CCTV Detection ({m.cameraId})</span>
-                      <img src={m.detectedFrameUrl} alt="CCTV" className="w-full h-24 object-cover rounded border border-slate-300" />
+                      <span className="text-[10px] text-slate-600 font-semibold block">CCTV Detection ({m.cameraId})</span>
+                      <img src={m.detectedFrameUrl} alt={`CCTV detection frame from ${m.cameraId} at ${m.location}`} className="w-full h-24 object-cover rounded border border-slate-300" />
                     </div>
                   </div>
 

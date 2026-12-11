@@ -6,6 +6,55 @@
   body {
     @apply font-sans antialiased bg-slate-50 text-slate-900 transition-colors duration-200;
   }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #4f46e5 !important;
+    outline-offset: 2px;
+  }
+}
+
+/* Keyboard Skip-to-Content Link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.5rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background-color: #1e1b4b;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+}
+
+/* Low-Bandwidth / Reduced-Motion Optimizations */
+html[data-low-data='true'] *,
+html[data-low-data='true'] *::before,
+html[data-low-data='true'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  backdrop-filter: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
 
 /* Custom Scrollbar for Bright Investigation Dashboard */

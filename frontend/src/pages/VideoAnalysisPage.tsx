@@ -110,7 +110,7 @@ export const VideoAnalysisPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar />
 
-        <main className="flex-1 p-6 space-y-6 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 space-y-6 overflow-y-auto">
           {/* Header */}
           <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <LogoMark size="md" theme="light" />
@@ -266,12 +266,12 @@ export const VideoAnalysisPage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
-                      <span className="text-xs text-slate-600 font-bold block mb-2">Registered Reference Profile</span>
-                      <img src={res.missingPersonPhoto} alt="Missing Person" className="w-full h-48 object-cover rounded-xl border border-slate-300 shadow-sm" />
+                      <span className="text-xs text-slate-700 font-bold block mb-2">Registered Reference Profile</span>
+                      <img src={res.missingPersonPhoto} alt={`Reference portrait for ${res.missingPersonName}`} className="w-full h-48 object-cover rounded-xl border border-slate-300 shadow-sm" />
                     </div>
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center relative">
                       <span className="text-xs text-cyan-800 font-bold block mb-2">Detected CCTV Track Frame ({res.cameraId})</span>
-                      <img src={res.detectedFrameUrl} alt="CCTV Detected Frame" className="w-full h-48 object-cover rounded-xl border-2 border-cyan-500 shadow-sm" />
+                      <img src={res.detectedFrameUrl} alt={`Detected CCTV frame from ${res.cameraId} at ${res.location}`} className="w-full h-48 object-cover rounded-xl border-2 border-cyan-500 shadow-sm" />
                     </div>
                   </div>
 

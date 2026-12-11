@@ -285,7 +285,7 @@ export const CaseDetailsPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar />
 
-        <main className="flex-1 p-6 space-y-6 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 space-y-6 overflow-y-auto">
           {/* Back button & Action Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <button
@@ -552,9 +552,9 @@ export const CaseDetailsPage: React.FC = () => {
                 {/* Additional Reference Photos Thumbnails */}
                 {caseItem.photos.length > 1 && (
                   <div className="flex items-center gap-2 pt-2">
-                    <span className="text-[10px] text-slate-500 font-semibold">Reference Angles:</span>
+                    <span className="text-[10px] text-slate-400 font-semibold">Reference Angles:</span>
                     {caseItem.photos.slice(1).map((p, idx) => (
-                      <img key={idx} src={p} alt="Angle" className="w-10 h-10 object-cover rounded-lg border border-slate-700" />
+                      <img key={idx} src={p} alt={`Reference angle ${idx + 2} of ${caseItem.name}`} className="w-10 h-10 object-cover rounded-lg border border-slate-700" />
                     ))}
                   </div>
                 )}
@@ -784,11 +784,11 @@ export const CaseDetailsPage: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-center">
                         <span className="text-[11px] text-slate-400 font-semibold block mb-1">Registered Photo</span>
-                        <img src={m.missingPersonPhoto} alt="Ref" className="w-full h-40 object-cover rounded-lg border border-slate-700" />
+                        <img src={m.missingPersonPhoto} alt={`Reference portrait of ${m.missingPersonName}`} className="w-full h-40 object-cover rounded-lg border border-slate-700" />
                       </div>
                       <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-center">
                         <span className="text-[11px] text-slate-400 font-semibold block mb-1">CCTV Detection ({m.cameraId})</span>
-                        <img src={m.detectedFrameUrl} alt="CCTV" className="w-full h-40 object-cover rounded-lg border border-cyan-500/60" />
+                        <img src={m.detectedFrameUrl} alt={`CCTV candidate frame from ${m.cameraId} at ${m.location}`} className="w-full h-40 object-cover rounded-lg border border-cyan-500/60" />
                       </div>
                     </div>
 

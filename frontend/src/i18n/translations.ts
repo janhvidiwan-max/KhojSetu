@@ -1,4 +1,4 @@
-export type LanguageCode = 'en' | 'hi' | 'mr' | 'bn' | 'ta' | 'te';
+export type LanguageCode = 'en' | 'hi' | 'mr' | 'bn' | 'ta' | 'te' | 'gu' | 'kn';
 
 export interface LanguageOption {
   code: LanguageCode;
@@ -12,7 +12,9 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: 'mr', label: 'Marathi', nativeName: 'मराठी' },
   { code: 'bn', label: 'Bengali', nativeName: 'বাংলা' },
   { code: 'ta', label: 'Tamil', nativeName: 'தமிழ்' },
-  { code: 'te', label: 'Telugu', nativeName: 'తెలుగు' }
+  { code: 'te', label: 'Telugu', nativeName: 'తెలుగు' },
+  { code: 'gu', label: 'Gujarati', nativeName: 'ગુજરાતી' },
+  { code: 'kn', label: 'Kannada', nativeName: 'ಕನ್ನಡ' }
 ];
 
 const en = {
@@ -88,12 +90,17 @@ const en = {
   'common.shareCase': 'Share Case Preview',
   'common.linkCopied': 'Share Link Copied!',
   'common.lowDataActive': 'Low-Data Image Optimization Active',
+  'common.lowDataMode': 'Lite Mode',
+  'common.lowDataOn': 'Lite Mode: On',
+  'common.lowDataOff': 'Lite Mode: Off',
+  'common.skipToMain': 'Skip to main content',
 
   'urgent.title': 'URGENT: Report to the police immediately.',
   'urgent.call112': 'Call 112 (Emergency)',
   'urgent.call1098': 'Call 1098 (Childline)',
+  'urgent.policePortal': 'Official Police Portal',
   'urgent.body':
-    'If someone is missing, call 112 (or 1098 for a child) and visit your nearest police station right away. ReturnHome is NOT a substitute for filing an official police report.'
+    'If someone is missing, call 112 (or 1098 for a child) and report on the official police portal or nearest police station right away. ReturnHome is NOT a substitute for filing an official police report.'
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -171,12 +178,17 @@ const hi: Record<TranslationKey, string> = {
   'common.shareCase': 'केस साझा करें',
   'common.linkCopied': 'लिंक कॉपी हो गया!',
   'common.lowDataActive': 'कम-डेटा फोटो अनुकूलन सक्रिय',
+  'common.lowDataMode': 'लाइट मोड',
+  'common.lowDataOn': 'लाइट मोड: चालू',
+  'common.lowDataOff': 'लाइट मोड: बंद',
+  'common.skipToMain': 'मुख्य सामग्री पर जाएं',
 
   'urgent.title': 'आपातकाल: तुरंत पुलिस को सूचित करें।',
   'urgent.call112': '112 पर कॉल करें (आपातकाल)',
   'urgent.call1098': '1098 पर कॉल करें (चाइल्डलाइन)',
+  'urgent.policePortal': 'आधिकारिक पुलिस पोर्टल',
   'urgent.body':
-    'यदि कोई लापता है, तो तुरंत 112 (या बच्चे के लिए 1098) पर कॉल करें और नजदीकी पुलिस थाने में रिपोर्ट दर्ज कराएं। ReturnHome आधिकारिक पुलिस रिपोर्ट का विकल्प नहीं है।'
+    'यदि कोई लापता है, तो तुरंत 112 (या बच्चे के लिए 1098) पर कॉल करें और आधिकारिक पुलिस पोर्टल या नजदीकी पुलिस थाने में रिपोर्ट दर्ज कराएं। ReturnHome आधिकारिक पुलिस रिपोर्ट का विकल्प नहीं है।'
 };
 
 const mr: Record<TranslationKey, string> = {
@@ -196,9 +208,18 @@ const mr: Record<TranslationKey, string> = {
   'sidebar.registerPerson': 'प्रकरण नोंदवा',
   'sidebar.videoAnalysis': 'CCTV / व्हिडिओ विश्लेषण',
   'sidebar.matches': 'संभाव्य दुवे (लीड्स)',
+  'sidebar.timeline': 'तपास वेळापत्रक',
+  'sidebar.map': 'स्थान नकाशा',
+  'sidebar.alerts': 'सूचना प्रणाली',
+  'sidebar.reports': 'अहवाल',
+  'sidebar.users': 'वापरकर्ता व्यवस्थापन',
+  'sidebar.auditLogs': 'ऑडिट लॉग',
+  'sidebar.publicPortal': 'सार्वजनिक पोर्टल',
   'sidebar.settings': 'सिस्टम सेटिंग्ज',
+  'hero.badge': 'AI-सहाय्यित बेपत्ता व्यक्ती शोध मंच',
   'hero.getStarted': 'सुरू करा',
   'hero.exploreDemo': 'लाइव्ह डेमो पहा',
+  'hero.howItWorks': 'ReturnHome कसे कार्य करते',
   'disclaimer.compactTitle': 'मानवी पडताळणी आवश्यक:',
   'disclaimer.compactBody': 'AI जुळणी केवळ संभाव्य दुवा आहे, अंतिम ओळख नाही. मानवी तपासणी अनिवार्य आहे.',
   'affiliation.title': 'स्वतंत्र मंच — पोलीस किंवा शासनाशी संलग्न नाही:',
@@ -211,11 +232,17 @@ const mr: Record<TranslationKey, string> = {
   'common.backHome': 'मुख्यपृष्ठावर जा',
   'common.shareCase': 'प्रकरण शेअर करा',
   'common.linkCopied': 'लिंक कॉपी झाली!',
+  'common.lowDataActive': 'कमी-डेटा फोटो ऑप्टिमायझेशन सक्रिय',
+  'common.lowDataMode': 'लाइट मोड',
+  'common.lowDataOn': 'लाइट मोड: चालू',
+  'common.lowDataOff': 'लाइट मोड: बंद',
+  'common.skipToMain': 'मुख्य मजकुरावर जा',
   'urgent.title': 'तातडीचे: पोलिसांना लगेच कळवा.',
   'urgent.call112': '112 वर कॉल करा (आणीबाणी)',
   'urgent.call1098': '1098 वर कॉल करा (चाइल्डलाइन)',
+  'urgent.policePortal': 'अधिकृत पोलीस पोर्टल',
   'urgent.body':
-    'जर कोणी बेपत्ता असेल तर ताबडतोब 112 (किंवा मुलासाठी 1098) वर कॉल करा आणि जवळच्या पोलीस ठाण्यात जा. ReturnHome हा अधिकृत पोलीस तक्रारीचा पर्याय नाही.'
+    'जर कोणी बेपत्ता असेल तर ताबडतोब 112 (किंवा मुलासाठी 1098) वर कॉल करा आणि अधिकृत पोलीस पोर्टलवर किंवा जवळच्या पोलीस ठाण्यात तक्रार नोंदवा. ReturnHome हा अधिकृत पोलीस तक्रारीचा पर्याय नाही.'
 };
 
 const bn: Record<TranslationKey, string> = {
@@ -235,9 +262,18 @@ const bn: Record<TranslationKey, string> = {
   'sidebar.registerPerson': 'নতুন মামলা নিবন্ধন',
   'sidebar.videoAnalysis': 'CCTV / ভিডিও বিশ্লেষণ',
   'sidebar.matches': 'সম্ভাব্য সূত্র (লিড)',
+  'sidebar.timeline': 'তদন্ত সময়রেখা',
+  'sidebar.map': 'অবস্থান মানচিত্র',
+  'sidebar.alerts': 'সতর্কতা ব্যবস্থা',
+  'sidebar.reports': 'রিপোর্ট',
+  'sidebar.users': 'ব্যবহারকারী পরিচালনা',
+  'sidebar.auditLogs': 'অডিট লগ',
+  'sidebar.publicPortal': 'পাবলিক পোর্টাল',
   'sidebar.settings': 'সিস্টেম সেটিংস',
+  'hero.badge': 'AI-সহায়তাপ্রাপ্ত নিখোঁজ ব্যক্তি অনুসন্ধান মঞ্চ',
   'hero.getStarted': 'শুরু করুন',
   'hero.exploreDemo': 'লাইভ ডেমো দেখুন',
+  'hero.howItWorks': 'ReturnHome কীভাবে কাজ করে',
   'disclaimer.compactTitle': 'মানব যাচাইকরণ আবশ্যক:',
   'disclaimer.compactBody': 'AI মিল শুধুমাত্র সম্ভাব্য সূত্র, চূড়ান্ত শনাক্তকরণ নয়। মানব যাচাই বাধ্যতামূলক।',
   'affiliation.title': 'স্বাধীন প্ল্যাটফর্ম — পুলিশ বা সরকারের সাথে যুক্ত নয়:',
@@ -250,11 +286,17 @@ const bn: Record<TranslationKey, string> = {
   'common.backHome': 'হোমে ফিরে যান',
   'common.shareCase': 'মামলা শেয়ার করুন',
   'common.linkCopied': 'লিংক কপি হয়েছে!',
+  'common.lowDataActive': 'কম-ডেটা ছবি অপ্টিমাইজেশন সক্রিয়',
+  'common.lowDataMode': 'লাইট মোড',
+  'common.lowDataOn': 'লাইট মোড: চালু',
+  'common.lowDataOff': 'লাইট মোড: বন্ধ',
+  'common.skipToMain': 'মূল বিষয়বস্তুতে যান',
   'urgent.title': 'জরুরি: অবিলম্বে পুলিশকে জানান।',
   'urgent.call112': '112 নম্বরে কল করুন (জরুরি)',
   'urgent.call1098': '1098 নম্বরে কল করুন (চাইল্ডলাইন)',
+  'urgent.policePortal': 'অফিসিয়াল পুলিশ পোর্টাল',
   'urgent.body':
-    'কেউ নিখোঁজ হলে অবিলম্বে 112 (বা শিশুর জন্য 1098) নম্বরে কল করুন এবং নিকটস্থ থানায় জানান। ReturnHome কোনোভাবেই পুলিশ রিপোর্টের বিকল্প নয়।'
+    'কেউ নিখোঁজ হলে অবিলম্বে 112 (বা শিশুর জন্য 1098) নম্বরে কল করুন এবং অফিসিয়াল পুলিশ পোর্টাল বা নিকটস্থ থানায় জানান। ReturnHome কোনোভাবেই পুলিশ রিপোর্টের বিকল্প নয়।'
 };
 
 const ta: Record<TranslationKey, string> = {
@@ -274,9 +316,18 @@ const ta: Record<TranslationKey, string> = {
   'sidebar.registerPerson': 'வழக்கு பதிவு',
   'sidebar.videoAnalysis': 'CCTV / வீடியோ பகுப்பாய்வு',
   'sidebar.matches': 'சாத்தியமான தடயங்கள்',
+  'sidebar.timeline': 'விசாரணை காலவரிசை',
+  'sidebar.map': 'இருப்பிட வரைபடம்',
+  'sidebar.alerts': 'எச்சரிக்கை அமைப்பு',
+  'sidebar.reports': 'அறிக்கைகள்',
+  'sidebar.users': 'பயனர் மேலாண்மை',
+  'sidebar.auditLogs': 'தணிக்கை பதிவுகள்',
+  'sidebar.publicPortal': 'பொது தளம்',
   'sidebar.settings': 'அமைப்புகள்',
+  'hero.badge': 'AI உதவியுடன் காணாமல் போனவர் தேடல் தளம்',
   'hero.getStarted': 'தொடங்கவும்',
   'hero.exploreDemo': 'டெமோ பார்க்க',
+  'hero.howItWorks': 'ReturnHome எவ்வாறு செயல்படுகிறது',
   'disclaimer.compactTitle': 'மனித சரிபார்ப்பு அவசியம்:',
   'disclaimer.compactBody': 'AI பொருத்தங்கள் தடயங்கள் மட்டுமே, உறுதியான அடையாளம் அல்ல. மனித சரிபார்ப்பு கட்டாயம்.',
   'affiliation.title': 'சுயாதீன தளம் — காவல்துறை அல்லது அரசுடன் இணைக்கப்படவில்லை:',
@@ -289,11 +340,17 @@ const ta: Record<TranslationKey, string> = {
   'common.backHome': 'முகப்புக்குச் செல்லவும்',
   'common.shareCase': 'வழக்கை பகிரவும்',
   'common.linkCopied': 'இணைப்பு நகலெடுக்கப்பட்டது!',
+  'common.lowDataActive': 'குறைந்த-டேட்டா பட மேம்பாடு செயலில் உள்ளது',
+  'common.lowDataMode': 'லைட் பயன்முறை',
+  'common.lowDataOn': 'லைட் பயன்முறை: ஆன்',
+  'common.lowDataOff': 'லைட் பயன்முறை: ஆஃப்',
+  'common.skipToMain': 'முதன்மை உள்ளடக்கத்திற்குச் செல்லவும்',
   'urgent.title': 'அவசரம்: உடனடியாக காவல்துறையில் புகார் அளிக்கவும்.',
   'urgent.call112': '112 அழைக்கவும் (அவசர உதவி)',
   'urgent.call1098': '1098 அழைக்கவும் (குழந்தைகள் உதவி)',
+  'urgent.policePortal': 'அதிகாரப்பூர்வ காவல் தளம்',
   'urgent.body':
-    'யாரேனும் காணாமல் போனால் உடனடியாக 112 (அல்லது குழந்தைக்கு 1098) அழைத்து அருகிலுள்ள காவல் நிலையத்தில் புகார் அளிக்கவும். ReturnHome அதிகாரப்பூர்வ காவல் புகாரின் மாற்றாகாது.'
+    'யாரேனும் காணாமல் போனால் உடனடியாக 112 (அல்லது குழந்தைக்கு 1098) அழைத்து அதிகாரப்பூர்வ காவல் தளம் அல்லது அருகிலுள்ள காவல் நிலையத்தில் புகார் அளிக்கவும். ReturnHome அதிகாரப்பூர்வ காவல் புகாரின் மாற்றாகாது.'
 };
 
 const te: Record<TranslationKey, string> = {
@@ -313,9 +370,18 @@ const te: Record<TranslationKey, string> = {
   'sidebar.registerPerson': 'కేసు నమోదు',
   'sidebar.videoAnalysis': 'CCTV / వీడియో విశ్లేషణ',
   'sidebar.matches': 'సంభావ్య ఆధారాలు',
+  'sidebar.timeline': 'విచారణ కాలక్రమం',
+  'sidebar.map': 'స్థాన మ్యాప్',
+  'sidebar.alerts': 'అలర్ట్ సిస్టమ్',
+  'sidebar.reports': 'కేసు నివేదికలు',
+  'sidebar.users': 'వినియోగదారు నిర్వహణ',
+  'sidebar.auditLogs': 'ఆడిట్ లాగ్స్',
+  'sidebar.publicPortal': 'పబ్లిక్ పోర్టల్',
   'sidebar.settings': 'సిస్టమ్ సెట్టింగ్స్',
+  'hero.badge': 'AI-సహాయక తప్పిపోయిన వ్యక్తుల దర్యాప్తు వేదిక',
   'hero.getStarted': 'ప్రారంభించండి',
   'hero.exploreDemo': 'లైవ్ డెమో చూడండి',
+  'hero.howItWorks': 'ReturnHome ఎలా పనిచేస్తుంది',
   'disclaimer.compactTitle': 'మానవ పరిశీలన అవసరం:',
   'disclaimer.compactBody': 'AI ఫలితాలు ప్రాథమిక ఆధారాలు మాత్రమే, ఖచ్చితమైన గుర్తింపు కాదు. మానవ నిర్ధారణ తప్పనిసరి.',
   'affiliation.title': 'స్వతంత్ర వేదిక — పోలీస్ లేదా ప్రభుత్వంతో అనుబంధం లేదు:',
@@ -328,11 +394,125 @@ const te: Record<TranslationKey, string> = {
   'common.backHome': 'హోమ్‌కు వెళ్ళండి',
   'common.shareCase': 'కేసు షేర్ చేయండి',
   'common.linkCopied': 'లింక్ కాపీ అయింది!',
+  'common.lowDataActive': 'తక్కువ-డేటా ఫోటో ఆప్టిమైజేషన్ సక్రియంగా ఉంది',
+  'common.lowDataMode': 'లైట్ మోడ్',
+  'common.lowDataOn': 'లైట్ మోడ్: ఆన్',
+  'common.lowDataOff': 'లైట్ మోడ్: ఆఫ్',
+  'common.skipToMain': 'ప్రధాన విషయానికి వెళ్ళండి',
   'urgent.title': 'అత్యవసరం: వెంటనే పోలీసులకు నివేదించండి.',
   'urgent.call112': '112 కు కాల్ చేయండి (అత్యవసర సహాయం)',
   'urgent.call1098': '1098 కు కాల్ చేయండి (చైల్డ్‌లైన్)',
+  'urgent.policePortal': 'అధికారిక పోలీస్ పోర్టల్',
   'urgent.body':
-    'ఎవరైనా తప్పిపోతే వెంటనే 112 (లేదా పిల్లల కోసం 1098) కు కాల్ చేసి సమీప పోలీస్ స్టేషన్‌లో నివేదించండి. ReturnHome అధికారిక పోలీస్ రిపోర్ట్‌కు ప్రత్యామ్నాయం కాదు.'
+    'ఎవరైనా తప్పిపోతే వెంటనే 112 (లేదా పిల్లల కోసం 1098) కు కాల్ చేసి అధికారిక పోలీస్ పోర్టల్ లేదా సమీప పోలీస్ స్టేషన్‌లో నివేదించండి. ReturnHome అధికారిక పోలీస్ రిపోర్ట్‌కు ప్రత్యామ్నాయం కాదు.'
+};
+
+const gu: Record<TranslationKey, string> = {
+  ...en,
+  'brand.tagline': 'પ્રિયજનોને ફરી મેળવવું • ગુમ થવાથી સુરક્ષિત ઘરવાપસી સુધી.',
+  'nav.aboutTrust': 'અમારા વિશે અને વિશ્વાસ',
+  'nav.contact': 'સંપર્ક',
+  'nav.publicPortal': 'જાહેર રિપોર્ટ પોર્ટલ',
+  'nav.login': 'તપાસકર્તા લૉગિન',
+  'nav.signIn': 'સાઇન ઇન',
+  'nav.launchDashboard': 'ડેશબોર્ડ ખોલો',
+  'nav.privacy': 'ગોપનીયતા નીતિ',
+  'nav.terms': 'સેવાની શરતો',
+  'nav.contactSupport': 'સહાય સંપર્ક',
+  'sidebar.dashboard': 'ડેશબોર્ડ',
+  'sidebar.cases': 'ગુમ થયેલ વ્યક્તિઓ',
+  'sidebar.registerPerson': 'કેસ નોંધો',
+  'sidebar.videoAnalysis': 'CCTV / વિડિઓ વિશ્લેષણ',
+  'sidebar.matches': 'સંભવિત કડીઓ',
+  'sidebar.timeline': 'તપાસ સમયરેખા',
+  'sidebar.map': 'સ્થાન નકશો',
+  'sidebar.alerts': 'ચેતવણી સિસ્ટમ',
+  'sidebar.reports': 'અહેવાલો',
+  'sidebar.users': 'વપરાશકર્તા વ્યવસ્થાપન',
+  'sidebar.auditLogs': 'ઑડિટ લૉગ્સ',
+  'sidebar.publicPortal': 'જાહેર પોર્ટલ',
+  'sidebar.settings': 'સિસ્ટમ સેટિંગ્સ',
+  'hero.badge': 'AI-સહાયિત ગુમ વ્યક્તિ તપાસ મંચ',
+  'hero.getStarted': 'શરૂ કરો',
+  'hero.exploreDemo': 'લાઇવ ડેમો જુઓ',
+  'hero.howItWorks': 'ReturnHome કેવી રીતે કામ કરે છે',
+  'disclaimer.compactTitle': 'માનવીય ચકાસણી જરૂરી:',
+  'disclaimer.compactBody': 'AI પરિણામો માત્ર સંભવિત કડીઓ છે, પાકી ઓળખ નથી. માનવીય ચકાસણી ફરજિયાત છે.',
+  'affiliation.title': 'સ્વતંત્ર પ્લેટફોર્મ — પોલીસ કે સરકાર સાથે જોડાયેલ નથી:',
+  'affiliation.compactBody': 'ReturnHome એક સ્વતંત્ર સોફ્ટવેર છે અને કોઈ પોલીસ વિભાગ કે સરકારી એજન્સી સાથે જોડાયેલ નથી. કટોકટીમાં 112 પર કૉલ કરો.',
+  'consent.title': 'ફોટો અપલોડ અને ચહેરાના વિશ્લેષણ માટે સંમતિ જરૂરી',
+  'consent.checkbox': 'હું પુષ્ટિ કરું છું કે ગુમ થયેલ વ્યક્તિની શોધ માટે આ ફોટા અપલોડ કરવાની કાયદેસર સંમતિ/અધિકાર મારી પાસે છે. *',
+  'public.title': 'ReturnHome જાહેર ગુમ વ્યક્તિ રિપોર્ટ પોર્ટલ',
+  'public.tabSubmit': 'નવો રિપોર્ટ સબમિટ કરો',
+  'public.tabTrack': 'સ્થિતિ તપાસો',
+  'common.backHome': 'હોમ પર પાછા જાઓ',
+  'common.shareCase': 'કેસ શેર કરો',
+  'common.linkCopied': 'લિંક કૉપી થઈ!',
+  'common.lowDataActive': 'ઓછા-ડેટા ફોટો ઑપ્ટિમાઇઝેશન સક્રિય',
+  'common.lowDataMode': 'લાઇટ મોડ',
+  'common.lowDataOn': 'લાઇટ મોડ: ચાલુ',
+  'common.lowDataOff': 'લાઇટ મોડ: બંધ',
+  'common.skipToMain': 'મુખ્ય સામગ્રી પર જાઓ',
+  'urgent.title': 'તાત્કાલિક: તરત જ પોલીસને જાણ કરો.',
+  'urgent.call112': '112 પર કૉલ કરો (કટોકટી)',
+  'urgent.call1098': '1098 પર કૉલ કરો (ચાઇલ્ડલાઇન)',
+  'urgent.policePortal': 'સત્તાવાર પોલીસ પોર્ટલ',
+  'urgent.body':
+    'જો કોઈ ગુમ થયું હોય, તો તરત જ 112 (અથવા બાળક માટે 1098) પર કૉલ કરો અને સત્તાવાર પોલીસ પોર્ટલ અથવા નજીકના પોલીસ સ્ટેશનમાં જાણ કરો. ReturnHome સત્તાવાર પોલીસ રિપોર્ટનો વિકલ્પ નથી.'
+};
+
+const kn: Record<TranslationKey, string> = {
+  ...en,
+  'brand.tagline': 'ಪ್ರೀತಿಪಾತ್ರರನ್ನು ಮತ್ತೆ ಸೇರಿಸುವುದು • ಕಾಣೆಯಾದವರಿಂದ ಸುರಕ್ಷಿತ ಮನೆ ಸೇರುವವರೆಗೆ.',
+  'nav.aboutTrust': 'ನಮ್ಮ ಬಗ್ಗೆ ಮತ್ತು ನಂಬಿಕೆ',
+  'nav.contact': 'ಸಂಪರ್ಕಿಸಿ',
+  'nav.publicPortal': 'ಸಾರ್ವಜನಿಕ ವರದಿ ಪೋರ್ಟಲ್',
+  'nav.login': 'ತನಿಖಾಧಿಕಾರಿ ಲಾಗಿನ್',
+  'nav.signIn': 'ಸೈನ್ ಇನ್',
+  'nav.launchDashboard': 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ',
+  'nav.privacy': 'ಗೌಪ್ಯತಾ ನೀತಿ',
+  'nav.terms': 'ಸೇವಾ ನಿಯಮಗಳು',
+  'nav.contactSupport': 'ಸಹಾಯ ಸಂಪರ್ಕ',
+  'sidebar.dashboard': 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್',
+  'sidebar.cases': 'ಕಾಣೆಯಾದವರು',
+  'sidebar.registerPerson': 'ಪ್ರಕರಣ ದಾಖಲಿಸಿ',
+  'sidebar.videoAnalysis': 'CCTV / ವೀಡಿಯೊ ವಿಶ್ಲೇಷಣೆ',
+  'sidebar.matches': 'ಸಂಭಾವ್ಯ ಸುಳಿವುಗಳು',
+  'sidebar.timeline': 'ತನಿಖಾ ಟೈಮ್‌ಲೈನ್',
+  'sidebar.map': 'ಸ್ಥಳ ನಕ್ಷೆ',
+  'sidebar.alerts': 'ಎಚ್ಚರಿಕೆ ವ್ಯವಸ್ಥೆ',
+  'sidebar.reports': 'ವರದಿಗಳು',
+  'sidebar.users': 'ಬಳಕೆದಾರ ನಿರ್ವಹಣೆ',
+  'sidebar.auditLogs': 'ಆಡಿಟ್ ಲಾಗ್‌ಗಳು',
+  'sidebar.publicPortal': 'ಸಾರ್ವಜನಿಕ ಪೋರ್ಟಲ್',
+  'sidebar.settings': 'ಸಿಸ್ಟಮ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
+  'hero.badge': 'AI-ಸಹಾಯದ ಕಾಣೆಯಾದವರ ತನಿಖಾ ವೇದಿಕೆ',
+  'hero.getStarted': 'ಪ್ರಾರಂಭಿಸಿ',
+  'hero.exploreDemo': 'ಲೈವ್ ಡೆಮೊ ನೋಡಿ',
+  'hero.howItWorks': 'ReturnHome ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ',
+  'disclaimer.compactTitle': 'ಮಾನವ ಪರಿಶೀಲನೆ ಅಗತ್ಯ:',
+  'disclaimer.compactBody': 'AI ಹೊಂದಾಣಿಕೆಗಳು ಕೇವಲ ಸಂಭಾವ್ಯ ಸುಳಿವುಗಳಾಗಿವೆ, ದೃಢೀಕೃತ ಗುರುತಲ್ಲ. ಮಾನವ ಪರಿಶೀಲನೆ ಕಡ್ಡಾಯ.',
+  'affiliation.title': 'ಸ್ವತಂತ್ರ ವೇದಿಕೆ — ಪೊಲೀಸ್ ಅಥವಾ ಸರ್ಕಾರದೊಂದಿಗೆ ಸಂಯೋಜಿತವಾಗಿಲ್ಲ:',
+  'affiliation.compactBody': 'ReturnHome ಒಂದು ಸ್ವತಂತ್ರ ಸಾಫ್ಟ್‌ವೇರ್ ವೇದಿಕೆ; ಯಾವುದೇ ಪೊಲೀಸ್ ಇಲಾಖೆ ಅಥವಾ ಸರ್ಕಾರಿ ಸಂಸ್ಥೆಗೆ ಸೇರಿಲ್ಲ. ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 112 ಗೆ ಕರೆ ಮಾಡಿ.',
+  'consent.title': 'ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮತ್ತು ಮುಖ ವಿಶ್ಲೇಷಣೆಗೆ ಸಮ್ಮತಿ ಅಗತ್ಯ',
+  'consent.checkbox': 'ಕಾಣೆಯಾದವರ ಹುಡುಕಾಟಕ್ಕಾಗಿ ಈ ಫೋಟೋಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಲು ನನಗೆ ಕಾನೂನು ಸಮ್ಮತಿ/ಅಧಿಕಾರವಿದೆ ಎಂದು ದೃಢೀಕರಿಸುತ್ತೇನೆ. *',
+  'public.title': 'ReturnHome ಸಾರ್ವಜನಿಕ ಕಾಣೆಯಾದವರ ವರದಿ ಪೋರ್ಟಲ್',
+  'public.tabSubmit': 'ಹೊಸ ವರದಿ ಸಲ್ಲಿಸಿ',
+  'public.tabTrack': 'ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಿ',
+  'common.backHome': 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ',
+  'common.shareCase': 'ಪ್ರಕರಣ ಹಂಚಿಕೊಳ್ಳಿ',
+  'common.linkCopied': 'ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ!',
+  'common.lowDataActive': 'ಕಡಿಮೆ-ಡೇಟಾ ಚಿತ್ರ ಆಪ್ಟಿಮೈಸೇಶನ್ ಸಕ್ರಿಯವಾಗಿದೆ',
+  'common.lowDataMode': 'ಲೈಟ್ ಮೋಡ್',
+  'common.lowDataOn': 'ಲೈಟ್ ಮೋಡ್: ಆನ್',
+  'common.lowDataOff': 'ಲೈಟ್ ಮೋಡ್: ಆಫ್',
+  'common.skipToMain': 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ತೆರಳಿ',
+  'urgent.title': 'ತುರ್ತು: ತಕ್ಷಣವೇ ಪೊಲೀಸರಿಗೆ ವರದಿ ಮಾಡಿ.',
+  'urgent.call112': '112 ಗೆ ಕರೆ ಮಾಡಿ (ತುರ್ತು)',
+  'urgent.call1098': '1098 ಗೆ ಕರೆ ಮಾಡಿ (ಚೈಲ್ಡ್‌ಲೈನ್)',
+  'urgent.policePortal': 'ಅಧಿಕೃತ ಪೊಲೀಸ್ ಪೋರ್ಟಲ್',
+  'urgent.body':
+    'ಯಾರಾದರೂ ಕಾಣೆಯಾಗಿದ್ದರೆ ತಕ್ಷಣವೇ 112 (ಅಥವಾ ಮಗುವಿಗಾಗಿ 1098) ಗೆ ಕರೆ ಮಾಡಿ ಮತ್ತು ಅಧಿಕೃತ ಪೊಲೀಸ್ ಪೋರ್ಟಲ್ ಅಥವಾ ಹತ್ತಿರದ ಪೊಲೀಸ್ ಠಾಣೆಯಲ್ಲಿ ವರದಿ ಮಾಡಿ. ReturnHome ಅಧಿಕೃತ ಪೊಲೀಸ್ ದೂರಿಗೆ ಪರ್ಯಾಯವಲ್ಲ.'
 };
 
 export const TRANSLATIONS: Record<LanguageCode, Record<TranslationKey, string>> = {
@@ -341,5 +521,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<TranslationKey, string>> 
   mr,
   bn,
   ta,
-  te
+  te,
+  gu,
+  kn
 };

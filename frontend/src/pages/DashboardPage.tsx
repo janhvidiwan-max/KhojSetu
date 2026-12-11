@@ -78,7 +78,7 @@ export const DashboardPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar />
 
-        <main className="flex-1 p-6 space-y-6 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 space-y-6 overflow-y-auto">
           {/* Top Command Header */}
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <div className="flex items-center gap-3">
@@ -104,7 +104,7 @@ export const DashboardPage: React.FC = () => {
                 onClick={() => navigate('/video-analysis')}
                 className="px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition-all"
               >
-                <Video className="w-4 h-4 text-indigo-600" /> {t('dashboard.processVideo')}
+                <Video className="w-4 h-4 text-indigo-600" aria-hidden="true" /> {t('dashboard.processVideo')}
               </button>
             </div>
           </div>
@@ -127,13 +127,13 @@ export const DashboardPage: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-slate-600 font-bold">{kpi.title}</span>
                     <div className={`p-2 rounded-xl ${kpi.bg}`}>
-                      <Icon className={`w-4 h-4 ${kpi.color}`} />
+                      <Icon className={`w-4 h-4 ${kpi.color}`} aria-hidden="true" />
                     </div>
                   </div>
                   <div className="flex items-baseline justify-between pt-1">
                     <span className="text-2xl font-black text-slate-900">{kpi.value}</span>
                     {kpi.badge && (
-                      <span className="text-[9px] font-extrabold text-amber-800 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md uppercase">
+                      <span className="text-[9px] font-extrabold text-amber-900 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md uppercase">
                         {kpi.badge}
                       </span>
                     )}
@@ -149,20 +149,20 @@ export const DashboardPage: React.FC = () => {
             <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                  <Users className="w-4 h-4 text-indigo-600" /> Recent Missing Person Cases
+                  <Users className="w-4 h-4 text-indigo-600" aria-hidden="true" /> Recent Missing Person Cases
                 </h3>
                 <button
                   onClick={() => navigate('/cases')}
-                  className="text-xs text-indigo-600 hover:underline flex items-center gap-1 font-bold"
+                  className="text-xs text-indigo-700 hover:underline flex items-center gap-1 font-bold"
                 >
-                  View All Cases <ArrowUpRight className="w-3.5 h-3.5" />
+                  View All Cases <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-100 text-slate-500 font-extrabold uppercase text-[10px] bg-slate-50">
+                    <tr className="border-b border-slate-100 text-slate-600 font-extrabold uppercase text-[10px] bg-slate-50">
                       <th className="py-2.5 px-3 rounded-l-lg">Case ID</th>
                       <th className="py-2.5 px-3">Person</th>
                       <th className="py-2.5 px-3">Age</th>
@@ -183,7 +183,7 @@ export const DashboardPage: React.FC = () => {
                         <td className="py-3 px-3 font-bold text-slate-900 flex items-center gap-2.5">
                           <img
                             src={c.photos && c.photos.length > 0 ? c.photos[0] : 'https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?auto=format&fit=crop&w=100&q=80'}
-                            alt={c.name}
+                            alt={`Portrait of ${c.name} (Case ${c.caseId})`}
                             loading="lazy"
                             decoding="async"
                             className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-300 shadow-sm"
@@ -191,7 +191,7 @@ export const DashboardPage: React.FC = () => {
                           <span className="truncate max-w-[110px] font-semibold text-slate-900">{c.name}</span>
                         </td>
                         <td className="py-3 px-3 text-slate-700 font-medium">{c.age} yrs</td>
-                        <td className="py-3 px-3 text-slate-500 font-medium">{c.lastSeenDate}</td>
+                        <td className="py-3 px-3 text-slate-600 font-medium">{c.lastSeenDate}</td>
                         <td className="py-3 px-3 text-slate-700 font-medium max-w-[130px] truncate">{c.lastSeenLocation}</td>
                         <td className="py-3 px-3">
                           <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
@@ -205,10 +205,11 @@ export const DashboardPage: React.FC = () => {
                         <td className="py-3 px-3 text-right">
                           <button
                             onClick={(e) => handleDeleteCase(e, c.caseId, c.name)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                            aria-label={`Delete case ${c.caseId} for ${c.name}`}
+                            className="p-1.5 rounded-lg text-slate-600 hover:text-red-700 hover:bg-red-50 transition-colors"
                             title="Delete case"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </td>
                       </tr>
@@ -222,7 +223,7 @@ export const DashboardPage: React.FC = () => {
             <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                  <GitCompare className="w-4 h-4 text-amber-600" /> Candidate Leads Feed
+                  <GitCompare className="w-4 h-4 text-amber-600" aria-hidden="true" /> Candidate Leads Feed
                 </h3>
                 <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-2 py-0.5 rounded border border-amber-300">
                   HUMAN REVIEW REQUIRED
@@ -238,7 +239,7 @@ export const DashboardPage: React.FC = () => {
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-extrabold text-slate-900">{m.missingPersonName}</span>
-                      <span className="font-extrabold text-emerald-800 font-mono text-xs bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-md">
+                      <span className="font-extrabold text-emerald-900 font-mono text-xs bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-md">
                         {Math.round(m.similarityScore * 100)}% Similarity
                       </span>
                     </div>
@@ -247,22 +248,22 @@ export const DashboardPage: React.FC = () => {
                       <div className="text-center">
                         <img
                           src={m.missingPersonPhoto}
-                          alt="Reference"
+                          alt={`Reference portrait for ${m.missingPersonName}`}
                           loading="lazy"
                           decoding="async"
                           className="w-full h-20 object-cover rounded-lg border border-slate-300 shadow-sm"
                         />
-                        <span className="text-[9px] text-slate-500 font-bold mt-1 block">Reference</span>
+                        <span className="text-[9px] text-slate-600 font-bold mt-1 block">Reference</span>
                       </div>
                       <div className="text-center">
                         <img
                           src={m.detectedFrameUrl}
-                          alt="Detected Frame"
+                          alt={`CCTV candidate frame from ${m.cameraId} at ${m.location}`}
                           loading="lazy"
                           decoding="async"
                           className="w-full h-20 object-cover rounded-lg border border-cyan-400 shadow-sm"
                         />
-                        <span className="text-[9px] text-cyan-700 font-bold mt-1 block font-mono">CCTV Frame</span>
+                        <span className="text-[9px] text-cyan-800 font-bold mt-1 block font-mono">CCTV Frame</span>
                       </div>
                     </div>
 
@@ -282,7 +283,7 @@ export const DashboardPage: React.FC = () => {
             <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-indigo-600" /> Case Registration & Match Processing Trends
+                  <BarChart3 className="w-4 h-4 text-indigo-600" aria-hidden="true" /> Case Registration & Match Processing Trends
                 </h3>
               </div>
               <div className="h-64 w-full">
@@ -302,17 +303,17 @@ export const DashboardPage: React.FC = () => {
             <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-indigo-600" /> Investigation Audit Stream
+                  <Clock className="w-4 h-4 text-indigo-600" aria-hidden="true" /> Investigation Audit Stream
                 </h3>
               </div>
 
               <div className="space-y-3 relative pl-4 border-l-2 border-indigo-100 max-h-64 overflow-y-auto">
                 {timeline.map((evt) => (
                   <div key={evt.id} className="relative space-y-1">
-                    <div className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-indigo-600 border-2 border-white ring-2 ring-indigo-100" />
+                    <div className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-indigo-600 border-2 border-white ring-2 ring-indigo-100" aria-hidden="true" />
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-extrabold text-slate-900">{evt.action}</span>
-                      <span className="text-[10px] text-slate-400 font-mono">{evt.timestamp.slice(11, 16)}</span>
+                      <span className="text-[10px] text-slate-600 font-mono">{evt.timestamp.slice(11, 16)}</span>
                     </div>
                     <p className="text-[11px] text-slate-600 leading-tight font-normal">{evt.description}</p>
                     <span className="text-[10px] text-indigo-700 font-mono font-bold block">By {evt.user}</span>

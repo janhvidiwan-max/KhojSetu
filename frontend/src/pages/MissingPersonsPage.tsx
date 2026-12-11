@@ -61,7 +61,7 @@ export const MissingPersonsPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar />
 
-        <main className="flex-1 p-6 space-y-6 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 space-y-6 overflow-y-auto">
           {/* Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <div className="flex items-center gap-3">
@@ -89,22 +89,27 @@ export const MissingPersonsPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               {/* Search */}
               <div className="md:col-span-4 relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <label htmlFor="cases-filter-search" className="sr-only">
+                  Search missing persons by case ID, name, or location
+                </label>
                 <input
+                  id="cases-filter-search"
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search by case ID, name, location..."
-                  className="w-full bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-cyan-500 focus:bg-white"
+                  className="w-full bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-900 placeholder-slate-500 focus:border-cyan-500 focus:bg-white"
                 />
               </div>
 
               {/* Status Filter */}
               <div className="md:col-span-3">
                 <select
+                  aria-label="Filter by case status"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-cyan-500 focus:bg-white"
+                  className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:border-cyan-500 focus:bg-white"
                 >
                   <option value="All">All Statuses</option>
                   <option value="Active">Active</option>
@@ -118,9 +123,10 @@ export const MissingPersonsPage: React.FC = () => {
               {/* Priority Filter */}
               <div className="md:col-span-3">
                 <select
+                  aria-label="Filter by priority"
                   value={priorityFilter}
                   onChange={(e) => setPriorityFilter(e.target.value)}
-                  className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-cyan-500 focus:bg-white"
+                  className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:border-cyan-500 focus:bg-white"
                 >
                   <option value="All">All Priorities</option>
                   <option value="Critical">Critical</option>
@@ -133,9 +139,10 @@ export const MissingPersonsPage: React.FC = () => {
               {/* Gender Filter */}
               <div className="md:col-span-2">
                 <select
+                  aria-label="Filter by gender"
                   value={genderFilter}
                   onChange={(e) => setGenderFilter(e.target.value)}
-                  className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-cyan-500 focus:bg-white"
+                  className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:border-cyan-500 focus:bg-white"
                 >
                   <option value="All">All Genders</option>
                   <option value="Male">Male</option>
@@ -150,7 +157,7 @@ export const MissingPersonsPage: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[10px] bg-slate-50">
+                <tr className="border-b border-slate-200 text-slate-600 font-extrabold uppercase text-[10px] bg-slate-50">
                   <th className="py-3 px-3 rounded-l-lg">Case ID</th>
                   <th className="py-3 px-3">Photo</th>
                   <th className="py-3 px-3">Name</th>
@@ -170,7 +177,7 @@ export const MissingPersonsPage: React.FC = () => {
                     <td className="py-3.5 px-3">
                       <img
                         src={c.photos[0] || 'https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?auto=format&fit=crop&w=100&q=80'}
-                        alt={c.name}
+                        alt={`Portrait of ${c.name} (Case ${c.caseId})`}
                         loading="lazy"
                         decoding="async"
                         className="w-9 h-9 rounded-full object-cover border border-slate-300 shadow-sm"

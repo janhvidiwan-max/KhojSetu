@@ -86,7 +86,7 @@ export const PotentialMatchesPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar />
 
-        <main className="flex-1 p-6 space-y-6 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 space-y-6 overflow-y-auto">
           {/* Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <div className="flex items-center gap-3">
@@ -183,27 +183,39 @@ export const PotentialMatchesPage: React.FC = () => {
                   {/* Side-by-Side Images */}
                   <div className="grid grid-cols-2 gap-2">
                     <div className="bg-slate-50 p-2 rounded-xl border border-slate-200 text-center">
-                      <span className="text-[10px] text-slate-500 font-bold block mb-1">Reference</span>
-                      <img src={m.missingPersonPhoto} alt="Ref" loading="lazy" decoding="async" className="w-full h-28 object-cover rounded-lg border border-slate-300" />
+                      <span className="text-[10px] text-slate-600 font-bold block mb-1">Reference</span>
+                      <img
+                        src={m.missingPersonPhoto}
+                        alt={`Reference portrait of ${m.missingPersonName}`}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-28 object-cover rounded-lg border border-slate-300"
+                      />
                     </div>
                     <div className="bg-slate-50 p-2 rounded-xl border border-slate-200 text-center">
-                      <span className="text-[10px] text-cyan-700 font-bold block mb-1">CCTV ({m.cameraId})</span>
-                      <img src={m.detectedFrameUrl} alt="CCTV" loading="lazy" decoding="async" className="w-full h-28 object-cover rounded-lg border border-cyan-400" />
+                      <span className="text-[10px] text-cyan-800 font-bold block mb-1">CCTV ({m.cameraId})</span>
+                      <img
+                        src={m.detectedFrameUrl}
+                        alt={`CCTV detection frame from ${m.cameraId} at ${m.location}`}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-28 object-cover rounded-lg border border-cyan-400"
+                      />
                     </div>
                   </div>
 
                   <div className="text-xs text-slate-600 space-y-1 font-medium">
                     <div>Location: <strong className="text-slate-900">{m.location}</strong></div>
-                    <div>Track ID: <strong className="text-cyan-700 font-mono">{m.trackingId}</strong></div>
-                    <div>Review Status: <span className="font-bold text-amber-700">{m.status}</span></div>
+                    <div>Track ID: <strong className="text-cyan-800 font-mono">{m.trackingId}</strong></div>
+                    <div>Review Status: <span className="font-bold text-amber-800">{m.status}</span></div>
                   </div>
                 </div>
 
                 <button
                   onClick={() => openMatchInspector(m)}
-                  className="w-full mt-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-indigo-700 font-bold text-xs border border-slate-200 flex items-center justify-center gap-1.5 transition-all"
+                  className="w-full mt-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-indigo-800 font-bold text-xs border border-slate-200 flex items-center justify-center gap-1.5 transition-all"
                 >
-                  <Eye className="w-4 h-4" /> Inspect Lead &amp; Record Human Review
+                  <Eye className="w-4 h-4" aria-hidden="true" /> Inspect Lead &amp; Record Human Review
                 </button>
               </div>
             ))}
@@ -211,7 +223,15 @@ export const PotentialMatchesPage: React.FC = () => {
 
           {/* Modal Inspector for Side-by-Side Human Verification */}
           {selectedMatch && (
-            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="match-inspector-title"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setSelectedMatch(null);
+              }}
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
+            >
               <div className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div>
@@ -223,13 +243,15 @@ export const PotentialMatchesPage: React.FC = () => {
                         Investigative Lead Only • Not Identification
                       </span>
                     </div>
-                    <h2 className="text-xl font-black text-slate-900 mt-1">
+                    <h2 id="match-inspector-title" className="text-xl font-black text-slate-900 mt-1">
                       Side-by-Side Lead Inspector: {selectedMatch.missingPersonName}
                     </h2>
                   </div>
                   <button
+                    type="button"
                     onClick={() => setSelectedMatch(null)}
-                    className="p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100"
+                    aria-label="Close match review dialog"
+                    className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   >
                     ✕
                   </button>
@@ -244,14 +266,24 @@ export const PotentialMatchesPage: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
                     <span className="text-xs font-bold text-slate-800 block">Missing Person Reference Photo</span>
-                    <img src={selectedMatch.missingPersonPhoto} alt="Ref" decoding="async" className="w-full h-56 object-cover rounded-xl border border-slate-300 shadow-sm" />
-                    <span className="text-xs text-slate-600 block font-semibold">{selectedMatch.missingPersonName} (Case {selectedMatch.caseId})</span>
+                    <img
+                      src={selectedMatch.missingPersonPhoto}
+                      alt={`Reference portrait of ${selectedMatch.missingPersonName} (Case ${selectedMatch.caseId})`}
+                      decoding="async"
+                      className="w-full h-56 object-cover rounded-xl border border-slate-300 shadow-sm"
+                    />
+                    <span className="text-xs text-slate-700 block font-semibold">{selectedMatch.missingPersonName} (Case {selectedMatch.caseId})</span>
                   </div>
 
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
                     <span className="text-xs font-bold text-cyan-800 block">Detected CCTV Frame ({selectedMatch.cameraId})</span>
-                    <img src={selectedMatch.detectedFrameUrl} alt="Detection" decoding="async" className="w-full h-56 object-cover rounded-xl border-2 border-cyan-500 shadow-sm" />
-                    <span className="text-xs text-slate-600 block font-semibold">{selectedMatch.location} • {selectedMatch.timestamp}</span>
+                    <img
+                      src={selectedMatch.detectedFrameUrl}
+                      alt={`CCTV candidate frame from ${selectedMatch.cameraId} at ${selectedMatch.location}`}
+                      decoding="async"
+                      className="w-full h-56 object-cover rounded-xl border-2 border-cyan-500 shadow-sm"
+                    />
+                    <span className="text-xs text-slate-700 block font-semibold">{selectedMatch.location} • {selectedMatch.timestamp}</span>
                   </div>
                 </div>
 

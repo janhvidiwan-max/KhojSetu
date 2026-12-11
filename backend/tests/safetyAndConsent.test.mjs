@@ -213,6 +213,7 @@ test('renderCaseShareHtml renders og:title, og:image with case photo, Twitter ta
   assert.match(htmlKnown, /not affiliated with police or government/i);
   assert.match(htmlKnown, /tel:112/);
   assert.match(htmlKnown, /tel:1098/);
+  assert.match(htmlKnown, /https:\/\/digitalpolice\.gov\.in/);
   assert.match(htmlKnown, /NOT a substitute for filing an official police report/i);
 
   const htmlCustom = renderCaseShareHtml({
@@ -268,6 +269,7 @@ test('pre-rendered frontend/dist HTML pages contain full readable content and SE
     );
     assert.ok(html.includes('tel:112'), `${item.file} missing urgent Call 112 link`);
     assert.ok(html.includes('tel:1098'), `${item.file} missing urgent Call 1098 link`);
+    assert.ok(html.includes('https://digitalpolice.gov.in'), `${item.file} missing official police portal link`);
     assert.match(html, /not a substitute/i);
     assert.match(html, /<link rel="canonical" href="[^"]+"/);
     assert.match(html, /<meta property="og:title" content="[^"]+"/);

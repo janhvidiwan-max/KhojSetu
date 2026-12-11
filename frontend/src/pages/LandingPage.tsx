@@ -23,7 +23,9 @@ import Footer from '../components/layout/Footer';
 import AffiliationNotice from '../components/trust/AffiliationNotice';
 import UrgentHelpBanner from '../components/trust/UrgentHelpBanner';
 import LanguageSwitcher from '../components/common/LanguageSwitcher';
+import LowDataToggle from '../components/common/LowDataToggle';
 import { useLanguage } from '../context/LanguageContext';
+import { useUI } from '../context/UIContext';
 
 import { useAuth } from '../context/AuthContext';
 
@@ -31,6 +33,7 @@ export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
+  const { isLowDataConnection } = useUI();
 
   const handleLaunchDashboard = () => {
     if (isAuthenticated) {
@@ -41,37 +44,41 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-cyan-500 selection:text-white">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-cyan-500 selection:text-white overflow-x-hidden">
+      <a href="#main-content" className="skip-link">
+        {t('common.skipToMain')}
+      </a>
       <UrgentHelpBanner variant="topbar" />
 
       {/* Top Header */}
-      <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-50 px-4 sm:px-6 py-3.5 shadow-sm">
+      <header className="border-b border-slate-200/80 bg-white/95 backdrop-blur-md sticky top-0 z-50 px-4 sm:px-6 py-3.5 shadow-sm">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <Logo variant="full" theme="light" size="lg" showTagline={true} />
           
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+          <nav aria-label="Landing navigation" className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <LowDataToggle theme="light" />
             <LanguageSwitcher theme="light" />
             <Link
               to="/about"
-              className="text-xs text-slate-600 hover:text-indigo-600 font-semibold transition-colors hidden md:inline-flex"
+              className="text-xs text-slate-700 hover:text-indigo-700 font-semibold transition-colors hidden md:inline-flex"
             >
               {t('nav.aboutTrust')}
             </Link>
             <Link
               to="/contact"
-              className="text-xs text-slate-600 hover:text-indigo-600 font-semibold transition-colors hidden md:inline-flex"
+              className="text-xs text-slate-700 hover:text-indigo-700 font-semibold transition-colors hidden md:inline-flex"
             >
               {t('nav.contact')}
             </Link>
             <Link
               to="/public-report"
-              className="text-xs text-slate-600 hover:text-indigo-600 font-semibold transition-colors hidden sm:flex items-center gap-1.5"
+              className="text-xs text-slate-700 hover:text-indigo-700 font-semibold transition-colors hidden sm:flex items-center gap-1.5"
             >
-              <Globe className="w-4 h-4 text-cyan-600" /> {t('nav.publicPortal')}
+              <Globe className="w-4 h-4 text-cyan-600" aria-hidden="true" /> {t('nav.publicPortal')}
             </Link>
             <Link
               to="/login"
-              className="text-xs text-slate-700 hover:text-indigo-600 font-semibold px-3 py-2 rounded-xl border border-slate-300 hover:border-indigo-400 bg-white shadow-sm transition-all"
+              className="text-xs text-slate-800 hover:text-indigo-700 font-semibold px-3 py-2 rounded-xl border border-slate-300 hover:border-indigo-400 bg-white shadow-sm transition-all"
             >
               {t('nav.login')}
             </Link>
@@ -79,23 +86,28 @@ export const LandingPage: React.FC = () => {
               onClick={handleLaunchDashboard}
               className="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 text-white shadow-md shadow-indigo-200 hover:shadow-lg hover:shadow-indigo-300 hover:scale-[1.02] transition-all flex items-center gap-1.5"
             >
-              {t('nav.launchDashboard')} <ArrowRight className="w-3.5 h-3.5" />
+              {t('nav.launchDashboard')} <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
-          </div>
+          </nav>
         </div>
       </header>
 
+      <main id="main-content" tabIndex={-1}>
       {/* Hero Section */}
       <section className="relative pt-10 sm:pt-12 pb-16 sm:pb-20 px-4 sm:px-6 overflow-hidden bg-gradient-to-b from-slate-50 via-indigo-50/40 to-slate-50 border-b border-slate-200/80">
-        {/* Soft Vibrant Mesh Background */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] bg-gradient-to-tr from-cyan-200/40 via-blue-200/30 to-indigo-200/40 blur-[100px] rounded-full pointer-events-none" />
-        <div className="absolute top-1/3 left-1/4 w-[350px] h-[300px] bg-amber-200/25 blur-[90px] rounded-full pointer-events-none" />
+        {/* Soft Vibrant Mesh Background (skipped in Low-Data mode) */}
+        {!isLowDataConnection && (
+          <>
+            <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] bg-gradient-to-tr from-cyan-200/40 via-blue-200/30 to-indigo-200/40 blur-[100px] rounded-full pointer-events-none" aria-hidden="true" />
+            <div className="absolute top-1/3 left-1/4 w-[350px] h-[300px] bg-amber-200/25 blur-[90px] rounded-full pointer-events-none" aria-hidden="true" />
+          </>
+        )}
 
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center relative z-10">
           {/* Hero Content */}
           <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-700 text-xs font-semibold shadow-sm">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold shadow-sm">
+              <Sparkles className="w-3.5 h-3.5 text-cyan-700" aria-hidden="true" />
               <span>{t('hero.badge')}</span>
             </div>
 
@@ -103,7 +115,7 @@ export const LandingPage: React.FC = () => {
               Return<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-700 via-blue-600 to-cyan-600">Home</span>
             </h1>
 
-            <p className="text-xl sm:text-2xl font-extrabold text-cyan-700 tracking-wide font-sans">
+            <p className="text-xl sm:text-2xl font-extrabold text-cyan-800 tracking-wide font-sans">
               “{t('brand.tagline')}”
             </p>
 
@@ -117,17 +129,17 @@ export const LandingPage: React.FC = () => {
                 onClick={handleLaunchDashboard}
                 className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 text-white font-bold text-sm shadow-xl shadow-indigo-200 hover:shadow-indigo-300 hover:scale-[1.02] transition-all flex items-center gap-2"
               >
-                {t('hero.getStarted')} <ArrowRight className="w-4 h-4" />
+                {t('hero.getStarted')} <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
                 onClick={() => navigate('/login')}
                 className="px-6 py-3.5 rounded-xl bg-white border border-slate-300 hover:border-indigo-400 text-slate-800 font-bold text-sm shadow-sm hover:bg-slate-50 transition-all flex items-center gap-2"
               >
-                <Lock className="w-4 h-4 text-cyan-600" /> {t('nav.login')}
+                <Lock className="w-4 h-4 text-cyan-700" aria-hidden="true" /> {t('nav.login')}
               </button>
               <button
                 onClick={handleLaunchDashboard}
-                className="px-6 py-3.5 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-800 font-bold text-sm hover:bg-cyan-100/70 transition-all"
+                className="px-6 py-3.5 rounded-xl bg-cyan-50 border border-cyan-300 text-cyan-900 font-bold text-sm hover:bg-cyan-100/70 transition-all"
               >
                 {t('hero.exploreDemo')}
               </button>
@@ -144,14 +156,14 @@ export const LandingPage: React.FC = () => {
           <div className="lg:col-span-5 relative">
             <div className="rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-indigo-100 p-5 space-y-4 relative overflow-hidden">
               {/* Header bar */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 text-xs text-slate-500">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 text-xs text-slate-600">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-red-400" />
-                  <div className="w-3 h-3 rounded-full bg-amber-400" />
-                  <div className="w-3 h-3 rounded-full bg-emerald-400" />
+                  <div className="w-3 h-3 rounded-full bg-red-400" aria-hidden="true" />
+                  <div className="w-3 h-3 rounded-full bg-amber-400" aria-hidden="true" />
+                  <div className="w-3 h-3 rounded-full bg-emerald-400" aria-hidden="true" />
                   <span className="ml-2 font-mono text-[11px] font-semibold text-slate-700">ReturnHome Inspector Console</span>
                 </div>
-                <span className="bg-cyan-100 text-cyan-800 text-[10px] px-2.5 py-0.5 rounded font-mono font-bold border border-cyan-200">
+                <span className="bg-cyan-100 text-cyan-900 text-[10px] px-2.5 py-0.5 rounded font-mono font-bold border border-cyan-200">
                   SAMPLE REVIEW PREVIEW
                 </span>
               </div>
@@ -160,7 +172,7 @@ export const LandingPage: React.FC = () => {
               <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3 shadow-inner">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-extrabold text-slate-900">Potential Lead #MATCH-2026-001</span>
-                  <span className="text-xs font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-lg">
+                  <span className="text-xs font-bold text-emerald-900 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-lg">
                     91% Similarity
                   </span>
                 </div>
@@ -168,10 +180,10 @@ export const LandingPage: React.FC = () => {
                 {/* Side-by-side Mock */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-white rounded-lg p-2 border border-slate-200 text-center shadow-sm">
-                    <span className="text-[10px] text-slate-500 font-bold block mb-1">Missing Reference</span>
+                    <span className="text-[10px] text-slate-600 font-bold block mb-1">Missing Reference</span>
                     <img
                       src="https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?auto=format&fit=crop&w=400&q=80"
-                      alt="Reference"
+                      alt="Sample missing-person reference portrait used in lead review demonstration"
                       loading="lazy"
                       decoding="async"
                       className="w-full h-28 object-cover rounded-md border border-slate-300"
@@ -179,15 +191,15 @@ export const LandingPage: React.FC = () => {
                     <span className="text-[11px] font-bold text-slate-800 block mt-1.5">Aarav Sharma</span>
                   </div>
                   <div className="bg-white rounded-lg p-2 border border-cyan-300 text-center shadow-sm relative">
-                    <span className="text-[10px] text-cyan-700 font-bold block mb-1">CCTV Frame CAM-01</span>
+                    <span className="text-[10px] text-cyan-800 font-bold block mb-1">CCTV Frame CAM-01</span>
                     <img
                       src="https://images.unsplash.com/photo-1503944583220-79d8926ad5e2?auto=format&fit=crop&w=400&q=80"
-                      alt="CCTV Frame"
+                      alt="Sample CCTV frame preview showing candidate face comparison"
                       loading="lazy"
                       decoding="async"
                       className="w-full h-28 object-cover rounded-md border border-cyan-400"
                     />
-                    <span className="text-[11px] font-bold text-cyan-700 block mt-1.5 font-mono">TRACK-00021</span>
+                    <span className="text-[11px] font-bold text-cyan-800 block mt-1.5 font-mono">TRACK-00021</span>
                   </div>
                 </div>
 
@@ -314,6 +326,7 @@ export const LandingPage: React.FC = () => {
           })}
         </div>
       </section>
+      </main>
 
       {/* Footer */}
       <Footer />
